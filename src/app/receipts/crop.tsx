@@ -21,16 +21,25 @@ const LOUPE_ZOOM = 3;
 // Projective map from the unit square onto quad `q` (Heckbert's square-to-quad)
 function squareToQuad(q: Quad) {
   const [p0, p1, p2, p3] = q;
-  const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
-  const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
-  let g = 0, h = 0;
+  const dx1 = p1.x - p2.x,
+    dx2 = p3.x - p2.x,
+    dx3 = p0.x - p1.x + p2.x - p3.x;
+  const dy1 = p1.y - p2.y,
+    dy2 = p3.y - p2.y,
+    dy3 = p0.y - p1.y + p2.y - p3.y;
+  let g = 0,
+    h = 0;
   if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
     const den = dx1 * dy2 - dx2 * dy1;
     g = (dx3 * dy2 - dx2 * dy3) / den;
     h = (dx1 * dy3 - dx3 * dy1) / den;
   }
-  const a = p1.x - p0.x + g * p1.x, b = p3.x - p0.x + h * p3.x, c = p0.x;
-  const d = p1.y - p0.y + g * p1.y, e = p3.y - p0.y + h * p3.y, f = p0.y;
+  const a = p1.x - p0.x + g * p1.x,
+    b = p3.x - p0.x + h * p3.x,
+    c = p0.x;
+  const d = p1.y - p0.y + g * p1.y,
+    e = p3.y - p0.y + h * p3.y,
+    f = p0.y;
   return (u: number, v: number): [number, number] => {
     const w = g * u + h * v + 1;
     return [(a * u + b * v + c) / w, (d * u + e * v + f) / w];
@@ -41,7 +50,8 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Flattens the quad region of `src` into an upright rectangle, bilinear sampled
 export function warp(src: HTMLCanvasElement, quad: Quad): HTMLCanvasElement {
-  const sw = src.width, sh = src.height;
+  const sw = src.width,
+    sh = src.height;
   const px = quad.map((p) => ({ x: p.x * sw, y: p.y * sh })) as Quad;
   const width = Math.max(1, Math.round(Math.max(dist(px[0], px[1]), dist(px[3], px[2]))));
   const height = Math.max(1, Math.round(Math.max(dist(px[0], px[3]), dist(px[1], px[2]))));
@@ -54,11 +64,16 @@ export function warp(src: HTMLCanvasElement, quad: Quad): HTMLCanvasElement {
       const [fx, fy] = map((x + 0.5) / width, (y + 0.5) / height);
       const sx = Math.min(sw - 1, Math.max(0, fx - 0.5));
       const sy = Math.min(sh - 1, Math.max(0, fy - 0.5));
-      const x0 = Math.floor(sx), y0 = Math.floor(sy);
-      const x1 = Math.min(sw - 1, x0 + 1), y1 = Math.min(sh - 1, y0 + 1);
-      const tx = sx - x0, ty = sy - y0;
-      const i00 = (y0 * sw + x0) * 4, i10 = (y0 * sw + x1) * 4;
-      const i01 = (y1 * sw + x0) * 4, i11 = (y1 * sw + x1) * 4;
+      const x0 = Math.floor(sx),
+        y0 = Math.floor(sy);
+      const x1 = Math.min(sw - 1, x0 + 1),
+        y1 = Math.min(sh - 1, y0 + 1);
+      const tx = sx - x0,
+        ty = sy - y0;
+      const i00 = (y0 * sw + x0) * 4,
+        i10 = (y0 * sw + x1) * 4;
+      const i01 = (y1 * sw + x0) * 4,
+        i11 = (y1 * sw + x1) * 4;
       const o = (y * width + x) * 4;
       for (let k = 0; k < 3; k++) {
         const top = input[i00 + k] * (1 - tx) + input[i10 + k] * tx;

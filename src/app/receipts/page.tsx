@@ -1,5 +1,8 @@
 "use client";
 
+import { api } from "@convex/_generated/api";
+import type { Doc } from "@convex/_generated/dataModel";
+import { UNIT_KEYS, UNITS, type Unit } from "@convex/units";
 import { useMutation, useQuery } from "convex/react";
 import {
   CircleAlertIcon,
@@ -14,9 +17,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { api } from "@convex/_generated/api";
-import type { Doc } from "@convex/_generated/dataModel";
-import { UNIT_KEYS, UNITS, type Unit } from "@convex/units";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -58,7 +58,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Cropper, warp, type Quad } from "./crop";
+import { Cropper, type Quad, warp } from "./crop";
 import { detectQuad } from "./detect";
 
 type Receipt = Doc<"receipts"> & { imageUrl: string | null };
@@ -81,7 +81,11 @@ async function loadImage(file: File): Promise<HTMLCanvasElement> {
 
 function toJpeg(canvas: HTMLCanvasElement, quality = 0.9): Promise<Blob> {
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Encode failed"))), "image/jpeg", quality),
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Encode failed"))),
+      "image/jpeg",
+      quality,
+    ),
   );
 }
 
@@ -110,7 +114,12 @@ export default function ReceiptsPage() {
         const url = URL.createObjectURL(await toJpeg(source, 0.85));
         const quad = detectQuad(source);
         const choice = await new Promise<CropChoice>((resolve) =>
-          setCropping({ url, quad, label: list.length > 1 ? `${i + 1} of ${list.length}` : undefined, resolve }),
+          setCropping({
+            url,
+            quad,
+            label: list.length > 1 ? `${i + 1} of ${list.length}` : undefined,
+            resolve,
+          }),
         );
         setCropping(null);
         URL.revokeObjectURL(url);
@@ -250,11 +259,7 @@ function ReceiptCard({ receipt }: { receipt: Receipt }) {
           )}
           {receipt.status === "done" && receipt.data && (
             // Remount when the stored data changes so the form never shows stale values
-            <ReceiptForm
-              key={JSON.stringify(receipt.data)}
-              receipt={receipt}
-              data={receipt.data}
-            />
+            <ReceiptForm key={JSON.stringify(receipt.data)} receipt={receipt} data={receipt.data} />
           )}
         </div>
       </CardContent>

@@ -15,7 +15,13 @@ export function encodeJpeg(image: RawImage, quality = 90): Uint8Array {
   return new Uint8Array(jpeg.encode(image, quality).data);
 }
 
-export function crop(image: RawImage, x: number, y: number, width: number, height: number): RawImage {
+export function crop(
+  image: RawImage,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): RawImage {
   const data = new Uint8Array(width * height * 4);
   for (let row = 0; row < height; row++) {
     const start = ((y + row) * image.width + x) * 4;
@@ -90,4 +96,3 @@ export function fitPixels(image: RawImage, pixels: number, maxUpscale = 1): RawI
   const scale = Math.sqrt(pixels / (image.width * image.height));
   return scale < 1 ? downscale(image, scale) : upscale(image, Math.min(scale, maxUpscale));
 }
-

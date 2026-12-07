@@ -1,5 +1,6 @@
 "use client";
 
+import { api } from "@convex/_generated/api";
 import {
   useSignInWithUsernamePassword,
   useSignUpWithUsernamePassword,
@@ -7,7 +8,6 @@ import {
 import { CircleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api } from "@convex/_generated/api";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {

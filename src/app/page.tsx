@@ -1,12 +1,12 @@
 "use client";
 
+import { api } from "@convex/_generated/api";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { ChevronRightIcon, LogOutIcon, ReceiptIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -64,7 +64,11 @@ export default function Home() {
               router.push("/login");
             }}
           >
-            {signingOut ? <Spinner data-icon="inline-start" /> : <LogOutIcon data-icon="inline-start" />}
+            {signingOut ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <LogOutIcon data-icon="inline-start" />
+            )}
             Sign out
           </Button>
         </CardFooter>
