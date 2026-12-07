@@ -1,0 +1,85 @@
+digraph schema {
+  graph [rankdir=LR, bgcolor="white", pad=0.4, nodesep=0.5, ranksep=1.1, fontname="Helvetica"];
+  node  [shape=plain, fontname="Helvetica", fontsize=11];
+  edge  [color="#555555", arrowsize=0.7, fontname="Helvetica", fontsize=9, fontcolor="#555555"];
+
+  // header colors: blue = exists today, green = new for MVP
+  users [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#3b6fd8" colspan="2"><font color="white"><b>users</b>  (exists)</font></td></tr>
+    <tr><td align="left" port="id"><b>_id</b></td><td align="left">PK</td></tr>
+    <tr><td align="left">createdAt</td><td align="left">number</td></tr>
+    <tr><td align="left">lastSignInAt</td><td align="left">number?</td></tr></table>>];
+
+  receipts [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#3b6fd8" colspan="2"><font color="white"><b>receipts</b>  (exists)</font></td></tr>
+    <tr><td align="left"><b>_id</b></td><td align="left">PK</td></tr>
+    <tr><td align="left">userId</td><td align="left" port="userId">→ users</td></tr>
+    <tr><td align="left">imageId</td><td align="left">→ _storage</td></tr>
+    <tr><td align="left">status</td><td align="left">pending | done | error</td></tr>
+    <tr><td align="left">data</td><td align="left">receiptData?</td></tr>
+    <tr><td align="left">needsReview</td><td align="left">boolean?</td></tr></table>>];
+
+  households [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#2e9e5b" colspan="2"><font color="white"><b>households</b></font></td></tr>
+    <tr><td align="left" port="id"><b>_id</b></td><td align="left">PK</td></tr>
+    <tr><td align="left">name</td><td align="left">string</td></tr>
+    <tr><td align="left">createdAt</td><td align="left">number</td></tr></table>>];
+
+  memberships [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#2e9e5b" colspan="2"><font color="white"><b>memberships</b></font></td></tr>
+    <tr><td align="left"><b>_id</b></td><td align="left">PK</td></tr>
+    <tr><td align="left">householdId</td><td align="left" port="householdId">→ households</td></tr>
+    <tr><td align="left">userId</td><td align="left" port="userId">→ users</td></tr>
+    <tr><td align="left">role</td><td align="left">admin | editor | viewer</td></tr></table>>];
+
+  locations [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#2e9e5b" colspan="2"><font color="white"><b>locations</b></font></td></tr>
+    <tr><td align="left" port="id"><b>_id</b></td><td align="left">PK</td></tr>
+    <tr><td align="left">householdId</td><td align="left" port="householdId">→ households</td></tr>
+    <tr><td align="left">name</td><td align="left">string</td></tr>
+    <tr><td align="left">kind</td><td align="left">fridge | freezer | pantry | other</td></tr>
+    <tr><td align="left">sort</td><td align="left">number?</td></tr></table>>];
+
+  categories [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#2e9e5b" colspan="2"><font color="white"><b>categories</b></font></td></tr>
+    <tr><td align="left" port="id"><b>_id</b></td><td align="left">PK</td></tr>
+    <tr><td align="left">householdId</td><td align="left" port="householdId">→ households</td></tr>
+    <tr><td align="left">name</td><td align="left">string</td></tr>
+    <tr><td align="left">color</td><td align="left">string?</td></tr>
+    <tr><td align="left">sort</td><td align="left">number?</td></tr></table>>];
+
+  products [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#2e9e5b" colspan="2"><font color="white"><b>products</b></font></td></tr>
+    <tr><td align="left" port="id"><b>_id</b></td><td align="left">PK</td></tr>
+    <tr><td align="left">householdId</td><td align="left" port="householdId">→ households</td></tr>
+    <tr><td align="left">name</td><td align="left">string  (search index)</td></tr>
+    <tr><td align="left">categoryId</td><td align="left" port="categoryId">→ categories?</td></tr>
+    <tr><td align="left">defaultLocationId</td><td align="left" port="defaultLocationId">→ locations?</td></tr>
+    <tr><td align="left">defaultUnit</td><td align="left">pcs | kg | g | l | …</td></tr>
+    <tr><td align="left">barcode</td><td align="left">string?</td></tr>
+    <tr><td align="left">notes</td><td align="left">string?</td></tr></table>>];
+
+  stock [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5">
+    <tr><td bgcolor="#2e9e5b" colspan="2"><font color="white"><b>stock</b></font></td></tr>
+    <tr><td align="left"><b>_id</b></td><td align="left">PK</td></tr>
+    <tr><td align="left">householdId</td><td align="left" port="householdId">→ households</td></tr>
+    <tr><td align="left">productId</td><td align="left" port="productId">→ products</td></tr>
+    <tr><td align="left">locationId</td><td align="left" port="locationId">→ locations</td></tr>
+    <tr><td align="left">quantity</td><td align="left">number</td></tr>
+    <tr><td align="left">unit</td><td align="left">pcs | kg | g | l | …</td></tr>
+    <tr><td align="left">purchasedAt</td><td align="left">number?</td></tr>
+    <tr><td align="left">expiresAt</td><td align="left">number?</td></tr>
+    <tr><td align="left">updatedAt</td><td align="left">number</td></tr></table>>];
+
+  memberships:userId:e -> users:id:w;
+  memberships:householdId:e -> households:id:w;
+  locations:householdId:e -> households:id:w;
+  categories:householdId:e -> households:id:w;
+  products:householdId:e -> households:id:w;
+  products:categoryId:e -> categories:id:w;
+  products:defaultLocationId:e -> locations:id:w [style=dashed];
+  stock:productId:e -> products:id:w;
+  stock:locationId:e -> locations:id:w;
+  stock:householdId:e -> households:id:w [color="#bbbbbb"];
+  receipts:userId:e -> users:id:w;
+}
