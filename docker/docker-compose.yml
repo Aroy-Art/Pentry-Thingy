@@ -1,0 +1,124 @@
+name: pentry-convex
+
+services:
+  backend:
+    image: ghcr.io/convex/convex-backend:${CONVEX_VERSION:-latest}
+    restart: unless-stopped
+    stop_grace_period: 10s
+    stop_signal: SIGINT
+    ports:
+      - ${API_PORT:-3210}:3210
+      - ${SITE_PORT:-3211}:3211
+    volumes:
+      # Local file storage (uploads, exports, search indexes)
+      - convex-data:/convex/data
+    environment:
+      INSTANCE_NAME: ${INSTANCE_NAME:-pentry-dev}
+      INSTANCE_SECRET: ${INSTANCE_SECRET}
+      CONVEX_CLOUD_ORIGIN: ${CONVEX_CLOUD_ORIGIN:-http://127.0.0.1:3210}
+      CONVEX_SITE_ORIGIN: ${CONVEX_SITE_ORIGIN:-http://127.0.0.1:3211}
+      # Backend appends the db name (INSTANCE_NAME with - replaced by _)
+      POSTGRES_URL: postgres://convex:${DB_PASSWORD}@postgres:5432
+      DO_NOT_REQUIRE_SSL: "1"
+      DISABLE_BEACON: "true"
+      RUST_LOG: ${RUST_LOG:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: curl -f http://localhost:3210/version
+      interval: 5s
+      start_period: 10s
+
+  # Backend fetches its own JWKS from CONVEX_CLOUD_ORIGIN, but always listens on
+  # 3210 in the container. When API_PORT differs, forward it inside the backend's
+  # network namespace so the origin URL resolves there too.
+  # When the backend restarts it gets a new namespace and this container is left
+  # in the dead one, so the watchdog exits once 3210 is unreachable and the
+  # restart policy rejoins the live namespace.
+  loopback:
+    image: alpine/socat:latest
+    restart: unless-stopped
+    network_mode: service:backend
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        [ "${API_PORT:-3210}" = 3210 ] && exec sleep infinity;
+        socat TCP-LISTEN:${API_PORT:-3210},fork,reuseaddr TCP:127.0.0.1:3210 &
+        pid=$$!;
+        while sleep 5; do
+        kill -0 $$pid || exit 1;
+        socat -u OPEN:/dev/null TCP:127.0.0.1:3210,connect-timeout=2 2>/dev/null || exit 1;
+        done
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+
+  dashboard:
+    image: ghcr.io/convex/convex-dashboard:${CONVEX_VERSION:-latest}
+    restart: unless-stopped
+    stop_grace_period: 10s
+    stop_signal: SIGINT
+    ports:
+      - ${DASHBOARD_PORT:-6791}:6791
+    environment:
+      # URL the *browser* uses to reach the backend
+      NEXT_PUBLIC_DEPLOYMENT_URL: ${CONVEX_CLOUD_ORIGIN:-http://127.0.0.1:3210}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: convex
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      # Must match INSTANCE_NAME with - replaced by _
+      POSTGRES_DB: ${POSTGRES_DB:-pentry_dev}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U convex -d ${POSTGRES_DB:-pentry_dev}
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Vision model for receipt extraction. ROCm build for the AMD GPU; Convex
+  # actions reach it at http://ollama:11434 over the compose network.
+  ollama:
+    image: ollama/ollama:rocm
+    restart: unless-stopped
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    ports:
+      - 127.0.0.1:${OLLAMA_PORT:-11434}:11434
+    volumes:
+      # Named volume by default; set OLLAMA_MODELS_DIR to a host path to keep
+      # the ~9 GB of weights off the Docker disk
+      - ${OLLAMA_MODELS_DIR:-ollama-models}:/root/.ollama
+    environment:
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-12288}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      OLLAMA_NUM_PARALLEL: 1
+    healthcheck:
+      test: ollama list
+      interval: 5s
+      start_period: 10s
+
+  # One-shot: pulls the model into the ollama volume, then exits
+  ollama-pull:
+    image: ollama/ollama:rocm
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${RECEIPT_MODEL:-qwen3-vl:8b-instruct-q8_0}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+volumes:
+  convex-data:
+  postgres-data:
+  ollama-models:
