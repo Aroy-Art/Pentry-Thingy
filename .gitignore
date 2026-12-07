@@ -158,3 +158,8 @@ vite.config.ts.timestamp-*
 
 # Next.js
 next-env.d.ts
+
+# Bun is the package manager; keep other lock files out
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
