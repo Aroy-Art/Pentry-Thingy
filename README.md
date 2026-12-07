@@ -1,6 +1,6 @@
 # Pentry Thingy
 
-Next.js 16 + self-hosted Convex (Docker, Postgres) + Convex Auth (username/password).
+Bun + Next.js 16 + self-hosted Convex (Docker, Postgres) + Convex Auth (username/password).
 
 ## Stack
 
@@ -23,17 +23,17 @@ Ports (chosen to not clash with other local Convex stacks):
 ## First-time setup
 
 ```sh
-npm install
+bun install
 
 # Convex backend
 cp docker/.env.example docker/.env
 sed -i "s/^INSTANCE_SECRET=.*/INSTANCE_SECRET=$(openssl rand -hex 32)/" docker/.env
 sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 24)/" docker/.env
-npm run db:up
+bun run db:up
 
 # App env
 cp .env.example .env.local
-npm run db:admin-key   # paste into CONVEX_SELF_HOSTED_ADMIN_KEY in .env.local
+bun run db:admin-key   # paste into CONVEX_SELF_HOSTED_ADMIN_KEY in .env.local
 ```
 
 ## Develop
@@ -41,8 +41,8 @@ npm run db:admin-key   # paste into CONVEX_SELF_HOSTED_ADMIN_KEY in .env.local
 Two terminals:
 
 ```sh
-npm run dev:convex   # watches convex/, pushes functions, regenerates convex/_generated
-npm run dev          # Next.js
+bun run dev:convex   # watches convex/, pushes functions, regenerates convex/_generated
+bun run dev          # Next.js
 ```
 
 Open http://localhost:3000. Unauthenticated requests redirect to `/login`.
@@ -54,15 +54,15 @@ Dashboard login uses the same admin key.
 100 columns) and sorts imports. ESLint still does the linting.
 
 ```sh
-npm run format         # format and sort imports in place
-npm run format:check   # check only, fails if anything is unformatted
+bun run format         # format and sort imports in place
+bun run format:check   # check only, fails if anything is unformatted
 ```
 
 VS Code: install the recommended Biome extension (`biomejs.biome`). The repo's
 `.vscode/settings.json` formats on save. Other editors: see
 https://biomejs.dev/guides/editors/first-party-extensions/.
 
-Run `npm run format` after `shadcn add`: the CLI writes components in its own style.
+Run `bun run format` after `shadcn add`: the CLI writes components in its own style.
 
 ## Auth
 
@@ -88,8 +88,8 @@ to Ollama (`ollama` service, ROCm) running `qwen3-vl:8b-instruct-q8_0` with a
 JSON-schema-constrained response. ~10 GB VRAM; first request after idle loads
 the model (~1 min), then ~5 s per receipt.
 
-- `npm run db:up` also starts `ollama-pull`, which downloads the model once
-- Override from Convex: `npx convex env set OLLAMA_URL …` / `RECEIPT_MODEL …`
+- `bun run db:up` also starts `ollama-pull`, which downloads the model once
+- Override from Convex: `bunx convex env set OLLAMA_URL …` / `RECEIPT_MODEL …`
 - `OLLAMA_MODELS_DIR` in `docker/.env` moves the weights off the Docker disk
 
 ## Notes
