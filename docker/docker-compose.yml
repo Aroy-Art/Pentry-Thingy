@@ -87,7 +87,10 @@ services:
 
   # Vision model for receipt extraction. ROCm build for the AMD GPU; Convex
   # actions reach it at http://ollama:11434 over the compose network.
+  # Optional (needs ~12 GB VRAM): only starts with COMPOSE_PROFILES=ollama in
+  # docker/.env. Without it everything else works; receipt reading fails.
   ollama:
+    profiles: [ollama]
     image: ollama/ollama:rocm
     restart: unless-stopped
     devices:
@@ -110,6 +113,7 @@ services:
 
   # One-shot: pulls the model into the ollama volume, then exits
   ollama-pull:
+    profiles: [ollama]
     image: ollama/ollama:rocm
     environment:
       OLLAMA_HOST: http://ollama:11434
