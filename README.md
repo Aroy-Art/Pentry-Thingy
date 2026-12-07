@@ -4,21 +4,21 @@ Next.js 16 + self-hosted Convex (Docker, Postgres) + Convex Auth (username/passw
 
 ## Stack
 
-| Piece | Where |
-|-------|-------|
-| Next.js app (App Router, Tailwind 4, React Compiler) | `src/` |
-| Convex functions, schema | `convex/` |
-| Convex backend, dashboard, Postgres | `docker/docker-compose.yml` |
-| Auth server wiring (route handlers, proxy) | `src/lib/auth.ts`, `src/app/auth/*`, `src/proxy.ts` |
+| Piece                                                | Where                                               |
+| ---------------------------------------------------- | --------------------------------------------------- |
+| Next.js app (App Router, Tailwind 4, React Compiler) | `src/`                                              |
+| Convex functions, schema                             | `convex/`                                           |
+| Convex backend, dashboard, Postgres                  | `docker/docker-compose.yml`                         |
+| Auth server wiring (route handlers, proxy)           | `src/lib/auth.ts`, `src/app/auth/*`, `src/proxy.ts` |
 
 Ports (chosen to not clash with other local Convex stacks):
 
-| Service | URL |
-|---------|-----|
-| Convex API | http://127.0.0.1:3220 |
+| Service             | URL                   |
+| ------------------- | --------------------- |
+| Convex API          | http://127.0.0.1:3220 |
 | Convex HTTP actions | http://127.0.0.1:3221 |
-| Convex dashboard | http://127.0.0.1:6792 |
-| Next.js | http://localhost:3000 |
+| Convex dashboard    | http://127.0.0.1:6792 |
+| Next.js             | http://localhost:3000 |
 
 ## First-time setup
 
@@ -47,6 +47,22 @@ npm run dev          # Next.js
 
 Open http://localhost:3000. Unauthenticated requests redirect to `/login`.
 Dashboard login uses the same admin key.
+
+## Formatting
+
+[Biome](https://biomejs.dev) formats the code (2 spaces, double quotes, semicolons,
+100 columns) and sorts imports. ESLint still does the linting.
+
+```sh
+npm run format         # format and sort imports in place
+npm run format:check   # check only, fails if anything is unformatted
+```
+
+VS Code: install the recommended Biome extension (`biomejs.biome`). The repo's
+`.vscode/settings.json` formats on save. Other editors: see
+https://biomejs.dev/guides/editors/first-party-extensions/.
+
+Run `npm run format` after `shadcn add`: the CLI writes components in its own style.
 
 ## Auth
 
