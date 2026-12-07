@@ -93,6 +93,12 @@ async function chat(image: Uint8Array, prompt: string, format: object) {
         { role: "user", content: prompt, images: [Buffer.from(image).toString("base64")] },
       ],
     }),
+  }).catch((e: unknown) => {
+    // Ollama is optional in docker-compose (COMPOSE_PROFILES=ollama), so say so plainly
+    throw new Error(
+      `Receipt reading unavailable: can't reach Ollama at ${OLLAMA_URL} (${e instanceof Error ? e.message : String(e)}). ` +
+        "Start it with COMPOSE_PROFILES=ollama in docker/.env, or set OLLAMA_URL to another machine.",
+    );
   });
   if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`);
   const body = (await res.json()) as { message?: { content?: string } };

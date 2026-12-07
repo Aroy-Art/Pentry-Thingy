@@ -88,8 +88,15 @@ to Ollama (`ollama` service, ROCm) running `qwen3-vl:8b-instruct-q8_0` with a
 JSON-schema-constrained response. ~10 GB VRAM; first request after idle loads
 the model (~1 min), then ~5 s per receipt.
 
-- `bun run db:up` also starts `ollama-pull`, which downloads the model once
-- Override from Convex: `bunx convex env set OLLAMA_URL …` / `RECEIPT_MODEL …`
+**Ollama is optional.** It needs a GPU with ~12 GB VRAM (ROCm image, AMD), so it
+is off by default. Without it the rest of the app works; receipts just end in an
+error ("Receipt reading unavailable…").
+
+- To run it: set `COMPOSE_PROFILES=ollama` in `docker/.env`, then `bun run db:up`.
+  That also starts `ollama-pull`, which downloads the model once
+- To use an Ollama running elsewhere instead: `bunx convex env set OLLAMA_URL http://<host>:11434`
+  (that Ollama must listen on the network, not just localhost)
+- Override the model from Convex: `bunx convex env set RECEIPT_MODEL …`
 - `OLLAMA_MODELS_DIR` in `docker/.env` moves the weights off the Docker disk
 
 ## Notes
