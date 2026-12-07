@@ -1,0 +1,72 @@
+erDiagram
+    users {
+        id _id PK
+        number createdAt
+        number lastSignInAt "optional"
+    }
+    households {
+        id _id PK
+        string name
+        number createdAt
+    }
+    memberships {
+        id _id PK
+        id householdId FK
+        id userId FK
+        string role "admin | editor | viewer"
+    }
+    locations {
+        id _id PK
+        id householdId FK
+        string name
+        string kind "fridge | freezer | pantry | other"
+        number sort "optional"
+    }
+    categories {
+        id _id PK
+        id householdId FK
+        string name
+        string color "optional"
+        number sort "optional"
+    }
+    products {
+        id _id PK
+        id householdId FK
+        string name "search index"
+        id categoryId FK "optional"
+        id defaultLocationId FK "optional"
+        string defaultUnit "pcs | kg | g | l ..."
+        string barcode "optional"
+        string notes "optional"
+    }
+    stock {
+        id _id PK
+        id householdId FK
+        id productId FK
+        id locationId FK
+        number quantity
+        string unit
+        number purchasedAt "optional"
+        number expiresAt "optional"
+        number updatedAt
+    }
+    receipts {
+        id _id PK
+        id userId FK
+        id imageId "_storage"
+        string status "pending | done | error"
+        object data "optional"
+        boolean needsReview "optional"
+    }
+
+    users ||--o{ memberships : "belongs via"
+    households ||--o{ memberships : "has"
+    households ||--o{ locations : "has"
+    households ||--o{ categories : "has"
+    households ||--o{ products : "has"
+    households ||--o{ stock : "has"
+    categories |o--o{ products : "groups"
+    locations |o--o{ products : "default for"
+    products ||--o{ stock : "has entries"
+    locations ||--o{ stock : "holds"
+    users ||--o{ receipts : "uploads"
