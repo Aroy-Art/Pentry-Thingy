@@ -7,8 +7,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   turbopack: {
     resolveAlias: {
-      "@convex-dev/auth-nextjs-client":
-        "./node_modules/@convex-dev/auth/dist/ssr/nextjs/client.js",
+      "@convex-dev/auth-nextjs-client": "./node_modules/@convex-dev/auth/dist/ssr/nextjs/client.js",
     },
     rules: {
       "*.css": {

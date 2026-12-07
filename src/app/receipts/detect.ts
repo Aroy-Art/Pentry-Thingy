@@ -22,15 +22,19 @@ function blur(src: Float32Array, w: number, h: number, r: number) {
   const out = new Float32Array(src.length);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      let sum = 0, count = 0;
-      for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++, count++) sum += src[y * w + k];
+      let sum = 0,
+        count = 0;
+      for (let k = Math.max(0, x - r); k <= Math.min(w - 1, x + r); k++, count++)
+        sum += src[y * w + k];
       tmp[y * w + x] = sum / count;
     }
   }
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      let sum = 0, count = 0;
-      for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++, count++) sum += tmp[k * w + x];
+      let sum = 0,
+        count = 0;
+      for (let k = Math.max(0, y - r); k <= Math.min(h - 1, y + r); k++, count++)
+        sum += tmp[k * w + x];
       out[y * w + x] = sum / count;
     }
   }
@@ -43,7 +47,10 @@ function otsu(values: Float32Array) {
   const total = values.length;
   let sumAll = 0;
   for (let i = 0; i < 256; i++) sumAll += i * hist[i];
-  let sumBg = 0, weightBg = 0, best = 0, threshold = 128;
+  let sumBg = 0,
+    weightBg = 0,
+    best = 0,
+    threshold = 128;
   for (let t = 0; t < 256; t++) {
     weightBg += hist[t];
     if (weightBg === 0) continue;
@@ -79,7 +86,8 @@ function largestComponent(mask: Uint8Array, w: number, h: number) {
     while (top > 0) {
       const i = stack[--top];
       pixels.push(i);
-      const x = i % w, y = (i - x) / w;
+      const x = i % w,
+        y = (i - x) / w;
       if (x > 0) visit(i - 1);
       if (x < w - 1) visit(i + 1);
       if (y > 0) visit(i - w);
@@ -90,7 +98,8 @@ function largestComponent(mask: Uint8Array, w: number, h: number) {
   return best;
 }
 
-const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+const cross = (o: Point, a: Point, b: Point) =>
+  (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 
 function isConvex(q: Quad) {
   const signs = q.map((p, i) => Math.sign(cross(p, q[(i + 1) % 4], q[(i + 2) % 4])));
@@ -118,28 +127,34 @@ export function detectQuad(source: HTMLCanvasElement): Quad | null {
   if (pixels.length < MIN_AREA * n || pixels.length > MAX_AREA * n) return null;
 
   // Orientation from second moments, so tilted receipts get real corners
-  let cx = 0, cy = 0;
+  let cx = 0,
+    cy = 0;
   for (const i of pixels) {
     cx += i % w;
     cy += Math.floor(i / w);
   }
   cx /= pixels.length;
   cy /= pixels.length;
-  let mxx = 0, myy = 0, mxy = 0;
+  let mxx = 0,
+    myy = 0,
+    mxy = 0;
   for (const i of pixels) {
-    const dx = (i % w) - cx, dy = Math.floor(i / w) - cy;
+    const dx = (i % w) - cx,
+      dy = Math.floor(i / w) - cy;
     mxx += dx * dx;
     myy += dy * dy;
     mxy += dx * dy;
   }
   const angle = 0.5 * Math.atan2(2 * mxy, mxx - myy);
-  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
 
   // In the blob's own frame, corners are the extremes along both diagonals
   const extremes = [-Infinity, -Infinity, -Infinity, -Infinity];
   const corners: Point[] = [];
   for (const i of pixels) {
-    const x = (i % w) + 0.5, y = Math.floor(i / w) + 0.5;
+    const x = (i % w) + 0.5,
+      y = Math.floor(i / w) + 0.5;
     const s = (x - cx) * cos + (y - cy) * sin;
     const t = -(x - cx) * sin + (y - cy) * cos;
     const scores = [s + t, s - t, -s - t, -s + t];
@@ -154,8 +169,13 @@ export function detectQuad(source: HTMLCanvasElement): Quad | null {
   // Order clockwise from the top-left in image space
   const ordered = corners
     .map((p) => ({ x: p.x / w, y: p.y / h }))
-    .sort((a, b) => Math.atan2(a.y - cy / h, a.x - cx / w) - Math.atan2(b.y - cy / h, b.x - cx / w));
-  const first = ordered.reduce((best, p, i) => (p.x + p.y < ordered[best].x + ordered[best].y ? i : best), 0);
+    .sort(
+      (a, b) => Math.atan2(a.y - cy / h, a.x - cx / w) - Math.atan2(b.y - cy / h, b.x - cx / w),
+    );
+  const first = ordered.reduce(
+    (best, p, i) => (p.x + p.y < ordered[best].x + ordered[best].y ? i : best),
+    0,
+  );
   const quad = [0, 1, 2, 3].map((k) => ordered[(first + k) % 4]) as Quad;
 
   return isConvex(quad) ? quad : null;

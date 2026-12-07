@@ -1,6 +1,6 @@
 "use node";
 
-import { v, type Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 import { crop, decodeJpeg, encodeJpeg, fitPixels, type RawImage } from "./image";
@@ -89,7 +89,9 @@ async function chat(image: Uint8Array, prompt: string, format: object) {
       stream: false,
       format,
       options: { temperature: 0 },
-      messages: [{ role: "user", content: prompt, images: [Buffer.from(image).toString("base64")] }],
+      messages: [
+        { role: "user", content: prompt, images: [Buffer.from(image).toString("base64")] },
+      ],
     }),
   });
   if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`);
@@ -131,7 +133,8 @@ const round2 = (x: number) => Math.round(x * 100) / 100;
 const close = (a: number, b: number) => Math.abs(a - b) < 0.015;
 
 // Catches discount rows the model labelled as products
-const DISCOUNT_NAME = /rabatt|nedsättning|nedsattning|kampanj|erbjudande|kupong|coupon|bonus|discount|savings?\b/i;
+const DISCOUNT_NAME =
+  /rabatt|nedsättning|nedsattning|kampanj|erbjudande|kupong|coupon|bonus|discount|savings?\b/i;
 // Summary/payment rows the model sometimes includes anyway
 const SKIP_NAME = /^(summering|totalt|total\b|att betala|tillbaka|kortköp|moms|netto|brutto)/i;
 
