@@ -31,11 +31,88 @@ export const receiptData = v.object({
   total: v.union(v.number(), v.null()),
 });
 
+export const role = v.union(v.literal("admin"), v.literal("editor"), v.literal("viewer"));
+
+export const locationKind = v.union(
+  v.literal("fridge"),
+  v.literal("freezer"),
+  v.literal("pantry"),
+  v.literal("other"),
+);
+
+// Usage people mark instead of measuring: partially used, almost out
+export const stockLevel = v.union(v.literal("partial"), v.literal("low"));
+
 export default defineSchema({
   users: defineTable({
     createdAt: v.number(),
     lastSignInAt: v.optional(v.number()),
   }),
+
+  households: defineTable({
+    name: v.string(),
+    createdAt: v.number(),
+  }),
+
+  memberships: defineTable({
+    householdId: v.id("households"),
+    userId: v.id("users"),
+    role,
+  })
+    .index("by_user", ["userId"])
+    .index("by_household", ["householdId"])
+    .index("by_household_user", ["householdId", "userId"]),
+
+  locations: defineTable({
+    householdId: v.id("households"),
+    name: v.string(),
+    kind: locationKind,
+    sort: v.optional(v.number()),
+  }).index("by_household", ["householdId"]),
+
+  categories: defineTable({
+    householdId: v.id("households"),
+    name: v.string(),
+    color: v.optional(v.string()),
+    sort: v.optional(v.number()),
+  }).index("by_household", ["householdId"]),
+
+  products: defineTable({
+    householdId: v.id("households"),
+    name: v.string(),
+    categoryId: v.optional(v.id("categories")),
+    defaultLocationId: v.optional(v.id("locations")),
+    // Fixes the product's dimension: stock of it is always counted, weighed or measured
+    defaultUnit: unit,
+    barcode: v.optional(v.string()),
+    notes: v.optional(v.string()),
+  })
+    .index("by_household", ["householdId"])
+    .index("by_household_category", ["householdId", "categoryId"])
+    .index("by_household_barcode", ["householdId", "barcode"])
+    .searchIndex("search_name", { searchField: "name", filterFields: ["householdId"] }),
+
+  stock: defineTable({
+    householdId: v.id("households"),
+    productId: v.id("products"),
+    locationId: v.id("locations"),
+    // Whole number of base units for the unit's dimension (see units.ts):
+    // 0.915 kg → 915000 mg. Write via toBase(), read via fromBase()
+    amount: v.number(),
+    // Unit to show the amount in; same dimension as the product's defaultUnit
+    unit,
+    // Rough usage marked without measuring. When set, `amount` is the last exact
+    // amount and what's left is less; a new exact amount clears it. Out = entry deleted
+    level: v.optional(stockLevel),
+    purchasedAt: v.optional(v.number()),
+    expiresAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  })
+    .index("by_household", ["householdId"])
+    .index("by_product", ["productId"])
+    .index("by_location", ["locationId"])
+    .index("by_household_expires", ["householdId", "expiresAt"])
+    .index("by_household_level", ["householdId", "level"]),
 
   receipts: defineTable({
     userId: v.id("users"),

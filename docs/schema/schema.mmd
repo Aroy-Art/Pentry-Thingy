@@ -44,8 +44,9 @@ erDiagram
         id householdId FK
         id productId FK
         id locationId FK
-        number quantity
-        string unit
+        number amount "integer, base units (mg | µl | mm | 1/1000 pcs)"
+        string unit "display unit, same dimension as defaultUnit"
+        string level "optional: partial | low"
         number purchasedAt "optional"
         number expiresAt "optional"
         number updatedAt
