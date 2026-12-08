@@ -65,8 +65,9 @@ digraph schema {
     <tr><td align="left">householdId</td><td align="left" port="householdId">→ households</td></tr>
     <tr><td align="left">productId</td><td align="left" port="productId">→ products</td></tr>
     <tr><td align="left">locationId</td><td align="left" port="locationId">→ locations</td></tr>
-    <tr><td align="left">quantity</td><td align="left">number</td></tr>
-    <tr><td align="left">unit</td><td align="left">pcs | kg | g | l | …</td></tr>
+    <tr><td align="left">amount</td><td align="left">integer, base units (mg | µl | mm | 1/1000 pcs)</td></tr>
+    <tr><td align="left">unit</td><td align="left">display unit, same dimension as defaultUnit</td></tr>
+    <tr><td align="left">level</td><td align="left">partial | low ?</td></tr>
     <tr><td align="left">purchasedAt</td><td align="left">number?</td></tr>
     <tr><td align="left">expiresAt</td><td align="left">number?</td></tr>
     <tr><td align="left">updatedAt</td><td align="left">number</td></tr></table>>];
