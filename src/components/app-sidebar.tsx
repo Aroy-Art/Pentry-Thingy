@@ -1,0 +1,91 @@
+import { House, MapPin, Package, Receipt, Shield, Tags, User2, Users } from "lucide-react";
+import Link from "next/link";
+
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
+
+type Role = "admin" | "editor" | "viewer";
+
+const mainLinks = [
+  { title: "Home", href: "/", icon: House },
+  { title: "Inventory", href: "/inventory", icon: Package },
+  { title: "Receipts", href: "/receipts", icon: Receipt },
+  { title: "Locations", href: "/settings/locations", icon: MapPin },
+  { title: "Categories", href: "/settings/categories", icon: Tags },
+];
+
+const adminLinks = [
+  { title: "Admin", href: "/admin", icon: Shield },
+  { title: "Users", href: "/admin/users", icon: Users },
+];
+
+const accountLinks = [{ title: "Account", href: "/settings/account", icon: User2 }];
+
+export function AppSidebar() {
+  const role: Role = "viewer";
+
+  return (
+    <Sidebar>
+      <SidebarHeader>Pentry Thingy</SidebarHeader>
+
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Pantry</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {mainLinks.map((link) => (
+                <SidebarMenuItem key={link.href}>
+                  <SidebarMenuButton render={<Link href={link.href} />}>
+                    <link.icon />
+                    <span>{link.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {role === "admin" && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {adminLinks.map((link) => (
+                  <SidebarMenuItem key={link.href}>
+                    <SidebarMenuButton render={<Link href={link.href} />}>
+                      <link.icon />
+                      <span>{link.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+      </SidebarContent>
+
+      <SidebarFooter>
+        <SidebarMenu>
+          {accountLinks.map((link) => (
+            <SidebarMenuItem key={link.href}>
+              <SidebarMenuButton render={<Link href={link.href} />}>
+                <link.icon />
+                <span>{link.title}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
