@@ -27,6 +27,7 @@ declare const fullApi: ApiFromModules<{
   access: typeof access;
   auth: typeof auth;
   extract: typeof extract;
+  households: typeof households;
   image: typeof image;
   receipts: typeof receipts;
   units: typeof units;
