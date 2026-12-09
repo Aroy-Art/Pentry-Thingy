@@ -18,14 +18,45 @@ export const metadata: Metadata = {
   title: "Pentry Thingy",
 };
 
+const AppHeader = () => {
+  return (
+    <div className="relative bg-muted/50 p-4 border-b border-foreground/10 flex items-center justify-end">
+      <p className="absolute left-1/2 -translate-x-1/2 font-medium">Pantry Thingy</p>
+    </div>
+  );
+};
+
+const AppSidebar = () => {
+  return (
+    <aside className="bg-muted/50 p-8 flex flex-col gap-2 border-r border-foreground/10">
+      <p>Home</p>
+      <p>Receits</p>
+      <p>Inventory</p>
+      <p>Locations</p>
+      <p>Categories</p>
+      <p>Log Out</p>
+    </aside>
+  );
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
       <body className="min-h-full flex flex-col">
-        {/* Provider reads auth cookies, so it renders at request time */}
-        <Suspense>
-          <ConvexAuthNextjsServerProvider>{children}</ConvexAuthNextjsServerProvider>
-        </Suspense>
+        <AppHeader />
+        <div className="flex flex-1">
+          <AppSidebar />
+          {/* Provider reads auth cookies, so it renders at request time */}
+          <main className="flex-1 flex items-center justify-center p-4">
+            <Suspense>
+              <ConvexAuthNextjsServerProvider>{children}</ConvexAuthNextjsServerProvider>
+            </Suspense>
+          </main>
+        </div>
       </body>
     </html>
   );
