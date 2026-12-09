@@ -32,7 +32,7 @@ const adminLinks = [
 const accountLinks = [{ title: "Account", href: "/settings/account", icon: User2 }];
 
 export function AppSidebar() {
-  const role: Role = "viewer";
+  const role: Role = "admin";
 
   return (
     <Sidebar>
