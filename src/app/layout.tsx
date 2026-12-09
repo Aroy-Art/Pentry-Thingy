@@ -56,16 +56,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           enableSystem
           disableTransitionOnChange
         >
-          <AppHeader />
-          <div className="flex flex-1">
-            <AppSidebar />
-            {/* Provider reads auth cookies, so it renders at request time */}
-            <main className="flex-1 flex items-center justify-center p-4">
-              <Suspense>
-                <ConvexAuthNextjsServerProvider>{children}</ConvexAuthNextjsServerProvider>
-              </Suspense>
-            </main>
-          </div>
+          <Suspense>
+            <ConvexAuthNextjsServerProvider>
+              <AppHeader />
+              <div className="flex flex-1">
+                <AppSidebar />
+                {/* Provider reads auth cookies, so it renders at request time */}
+                <main className="flex-1 flex items-center justify-center p-4">{children}</main>
+              </div>
+            </ConvexAuthNextjsServerProvider>
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>
