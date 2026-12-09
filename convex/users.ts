@@ -11,7 +11,12 @@ export const createUser = internalMutation({
   args: { method },
   returns: v.id("users"),
   handler: async (ctx) => {
-    return await ctx.db.insert("users", { createdAt: Date.now() });
+    const now = Date.now();
+    const userId = await ctx.db.insert("users", { createdAt: now });
+    // Every user starts with a household of their own, which they run
+    const householdId = await ctx.db.insert("households", { name: "Home", createdAt: now });
+    await ctx.db.insert("memberships", { householdId, userId, role: "admin" });
+    return userId;
   },
 });
 
