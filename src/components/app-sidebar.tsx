@@ -1,3 +1,5 @@
+import { api } from "@convex/_generated/api";
+import { useQuery } from "convex/react";
 import { House, MapPin, Package, Receipt, Shield, Tags, User2, Users } from "lucide-react";
 import Link from "next/link";
 
@@ -13,8 +15,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-
-type Role = "admin" | "editor" | "viewer";
 
 const mainLinks = [
   { title: "Home", href: "/", icon: House },
@@ -32,7 +32,9 @@ const adminLinks = [
 const accountLinks = [{ title: "Account", href: "/settings/account", icon: User2 }];
 
 export function AppSidebar() {
-  const role: Role = "admin";
+  const current = useQuery(api.households.currentHousehold);
+  // undefined = loading, null = signed out
+  const isAdmin = current?.role === "admin";
 
   return (
     <Sidebar>
@@ -55,7 +57,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {role === "admin" && (
+        {isAdmin && (
           <SidebarGroup>
             <SidebarGroupLabel>Admin</SidebarGroupLabel>
             <SidebarGroupContent>
