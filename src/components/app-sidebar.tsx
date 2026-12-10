@@ -1,7 +1,9 @@
-import { api } from "@convex/_generated/api";
-import { useQuery } from "convex/react";
+"use client";
+
 import { House, MapPin, Package, Receipt, Shield, Tags, User2, Users } from "lucide-react";
 import Link from "next/link";
+import { useQuery } from "convex/react";
+import { api } from "@convex/_generated/api";
 
 import {
   Sidebar,
@@ -15,6 +17,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+
 
 const mainLinks = [
   { title: "Home", href: "/", icon: House },
