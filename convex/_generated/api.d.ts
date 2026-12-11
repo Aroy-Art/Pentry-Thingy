@@ -14,6 +14,7 @@ import type * as extract from "../extract.js";
 import type * as households from "../households.js";
 import type * as image from "../image.js";
 import type * as receipts from "../receipts.js";
+import type * as seed from "../seed.js";
 import type * as units from "../units.js";
 import type * as users from "../users.js";
 
@@ -30,6 +31,7 @@ declare const fullApi: ApiFromModules<{
   households: typeof households;
   image: typeof image;
   receipts: typeof receipts;
+  seed: typeof seed;
   units: typeof units;
   users: typeof users;
 }>;

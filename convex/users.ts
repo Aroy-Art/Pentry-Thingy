@@ -1,6 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { internalMutation, query } from "./_generated/server";
+import { seedHousehold } from "./seed";
 
 const method = v.object({
   name: v.literal("usernamePassword"),
@@ -16,6 +17,7 @@ export const createUser = internalMutation({
     // Every user starts with a household of their own, which they run
     const householdId = await ctx.db.insert("households", { name: "Home", createdAt: now });
     await ctx.db.insert("memberships", { householdId, userId, role: "admin" });
+    await seedHousehold(ctx, householdId);
     return userId;
   },
 });
