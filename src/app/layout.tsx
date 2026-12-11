@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
+import { AppSidebar } from "@/components/app-sidebar";
 import { ModeToggle } from "@/components/ModeToggle";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { ConvexAuthNextjsServerProvider } from "@/lib/auth-provider";
-import { AppSidebar } from "@/components/app-sidebar";
-import { SidebarInset, SidebarProvider,SidebarTrigger } from "@/components/ui/sidebar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,8 +33,6 @@ const AppHeader = () => {
     </div>
   );
 };
-
-
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
