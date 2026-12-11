@@ -1,9 +1,11 @@
 "use client";
 
-import { House, MapPin, Package, Receipt, Shield, Tags, User2, Users } from "lucide-react";
-import Link from "next/link";
-import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
+import { useAuthActions } from "@convex-dev/auth/react";
+import { useQuery } from "convex/react";
+import { House, LogOut, MapPin, Package, Receipt, Shield, Tags, User2, Users } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import {
   Sidebar,
@@ -17,7 +19,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-
 
 const mainLinks = [
   { title: "Home", href: "/", icon: House },
@@ -35,6 +36,9 @@ const adminLinks = [
 const accountLinks = [{ title: "Account", href: "/settings/account", icon: User2 }];
 
 export function AppSidebar() {
+  const { signOut } = useAuthActions();
+  const router = useRouter();
+
   const current = useQuery(api.households.currentHousehold);
   // undefined = loading, null = signed out
   const isAdmin = current?.role === "admin";
@@ -89,6 +93,18 @@ export function AppSidebar() {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
+
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              onClick={async () => {
+                await signOut();
+                router.push("/login");
+              }}
+            >
+              <LogOut />
+              <span>Log out</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

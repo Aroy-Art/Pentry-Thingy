@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { ModeToggle } from "@/components/ModeToggle";
 import { ThemeProvider } from "@/components/theme-provider";
 import { ConvexAuthNextjsServerProvider } from "@/lib/auth-provider";
+import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarInset, SidebarProvider,SidebarTrigger } from "@/components/ui/sidebar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,24 +25,16 @@ export const metadata: Metadata = {
 const AppHeader = () => {
   return (
     <div className="relative bg-muted/50 p-4 border-b border-foreground/10 flex items-center justify-end">
+      <div className="mr-auto md:hidden">
+        <SidebarTrigger />
+      </div>
       <p className="absolute left-1/2 -translate-x-1/2 font-medium">Pantry Thingy</p>
       <ModeToggle />
     </div>
   );
 };
 
-const AppSidebar = () => {
-  return (
-    <aside className="bg-muted/50 p-8 flex flex-col gap-2 border-r border-foreground/10">
-      <p>Home</p>
-      <p>Receits</p>
-      <p>Inventory</p>
-      <p>Locations</p>
-      <p>Categories</p>
-      <p>Log Out</p>
-    </aside>
-  );
-};
+
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -58,12 +52,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <Suspense>
             <ConvexAuthNextjsServerProvider>
-              <AppHeader />
-              <div className="flex flex-1">
+              <SidebarProvider>
                 <AppSidebar />
-                {/* Provider reads auth cookies, so it renders at request time */}
-                <main className="flex-1 flex items-center justify-center p-4">{children}</main>
-              </div>
+                <SidebarInset>
+                  <AppHeader />
+                  <div className="flex flex-1 items-center justify-center p-4">{children}</div>
+                </SidebarInset>
+              </SidebarProvider>
             </ConvexAuthNextjsServerProvider>
           </Suspense>
         </ThemeProvider>
