@@ -1,8 +1,7 @@
 import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
 import { requireRole } from "./access";
-import { query, mutation } from "./_generated/server";
 import { locationKind } from "./schema";
-
 
 export const list = query({
   args: {
@@ -13,13 +12,9 @@ export const list = query({
 
     const locations = await ctx.db
       .query("locations")
-      .withIndex("by_household", (q) =>
-        q.eq("householdId", householdId)
-      )
+      .withIndex("by_household", (q) => q.eq("householdId", householdId))
       .collect();
 
-    return locations.sort(
-      (a, b) => (a.sort ?? 0) - (b.sort ?? 0)
-    );
+    return locations.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   },
 });
