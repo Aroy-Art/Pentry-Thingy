@@ -1,3 +1,4 @@
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { handler } from "next/dist/build/templates/pages";
 import { components } from "./_generated/api";
