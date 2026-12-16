@@ -3,7 +3,7 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import { Pencil, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   AlertDialog,
@@ -29,6 +29,7 @@ export default function CategoriesPage() {
   const [editingId, setEditingId] = useState<Id<"categories"> | null>(null);
   const [editedName, setEditedName] = useState("");
   const [isRenaming, setIsRenaming] = useState(false);
+  const [isReordering, setIsReordering] = useState(false);
   const [categoryToDelete, setCategoryToDelete] = useState<{
     id: Id<"categories">;
     name: string;
@@ -39,6 +40,7 @@ export default function CategoriesPage() {
   const createCategory = useMutation(api.categories.create);
   const renameCategory = useMutation(api.categories.rename);
   const deleteCategory = useMutation(api.categories.remove);
+  const reorderCategories = useMutation(api.categories.reorder);
 
   const categories = useQuery(
     api.categories.list,
@@ -134,6 +136,36 @@ export default function CategoriesPage() {
     }
   }
 
+  async function handleReorderCategory(index: number, direction: "up" | "down") {
+    if (!household || !categories || !canEdit || isReordering) {
+      return;
+    }
+
+    const newIndex = direction === "up" ? index - 1 : index + 1;
+
+    if (newIndex < 0 || newIndex >= categories.length) {
+      return;
+    }
+
+    const ids = categories.map((category) => category._id);
+
+    [ids[index], ids[newIndex]] = [ids[newIndex], ids[index]];
+
+    setError("");
+    setIsReordering(true);
+
+    try {
+      await reorderCategories({
+        householdId: household._id,
+        ids,
+      });
+    } catch {
+      setError("Could not reorder categories. Please try again.");
+    } finally {
+      setIsReordering(false);
+    }
+  }
+
   return (
     <main className="w-full max-w-3xl p-6">
       <Card>
@@ -181,7 +213,7 @@ export default function CategoriesPage() {
             <p className="text-muted-foreground">No categories found.</p>
           ) : (
             <ul className="space-y-2">
-              {categories.map((category) => (
+              {categories.map((category, index) => (
                 <li key={category._id} className="rounded-md border p-3">
                   {canEdit && editingId === category._id ? (
                     <form
@@ -213,7 +245,38 @@ export default function CategoriesPage() {
                     </form>
                   ) : (
                     <div className="flex items-center justify-between gap-2">
-                      <span>{category.name}</span>
+                      <div className="flex items-center gap-2">
+                        {canEdit && (
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Move ${category.name} up`}
+                              disabled={index === 0 || isReordering || isRenaming || isDeleting}
+                              onClick={() => void handleReorderCategory(index, "up")}
+                            >
+                              <ArrowUp className="h-4 w-4" />
+                            </Button>
+
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Move ${category.name} down`}
+                              disabled={
+                                index === categories.length - 1 ||
+                                isReordering ||
+                                isRenaming ||
+                                isDeleting
+                              }
+                              onClick={() => void handleReorderCategory(index, "down")}
+                            >
+                              <ArrowDown className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        )}
+
+                        <span>{category.name}</span>
+                      </div>
 
                       {canEdit && (
                         <div className="flex items-center gap-1">
