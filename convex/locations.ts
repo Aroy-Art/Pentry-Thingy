@@ -18,8 +18,6 @@ export const list = query({
     return locations.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   },
 });
-<<<<<<< HEAD
-=======
 
 export const create = mutation({
   args: {
@@ -163,4 +161,3 @@ export const move = mutation({
     return null;
   },
 });
->>>>>>> feature/locations-convex
