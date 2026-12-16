@@ -1,7 +1,9 @@
 "use client";
 
 import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,8 +16,12 @@ export default function CategoriesPage() {
   const [newCategory, setNewCategory] = useState("");
   const [error, setError] = useState("");
   const [isCreating, setIsCreating] = useState(false);
+  const [editingId, setEditingId] = useState<Id<"categories"> | null>(null);
+  const [editedName, setEditedName] = useState("");
+  const [isRenaming, setIsRenaming] = useState(false);
 
   const createCategory = useMutation(api.categories.create);
+  const renameCategory = useMutation(api.categories.rename);
 
   const categories = useQuery(
     api.categories.list,
@@ -45,6 +51,45 @@ export default function CategoriesPage() {
       }
     } finally {
       setIsCreating(false);
+    }
+  }
+
+  function handleStartEditing(id: Id<"categories">, name: string) {
+    setError("");
+    setEditingId(id);
+    setEditedName(name);
+  }
+
+  function handleCancelEditing() {
+    setEditingId(null);
+    setEditedName("");
+    setError("");
+  }
+
+  async function handleRenameCategory() {
+    if (!canEdit || !editingId || !editedName.trim() || isRenaming) {
+      return;
+    }
+
+    setError("");
+    setIsRenaming(true);
+
+    try {
+      await renameCategory({
+        id: editingId,
+        name: editedName.trim(),
+      });
+
+      setEditingId(null);
+      setEditedName("");
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("already exists")) {
+        setError("A category with this name already exists.");
+      } else {
+        setError("Could not rename category. Please try again.");
+      }
+    } finally {
+      setIsRenaming(false);
     }
   }
 
@@ -97,7 +142,51 @@ export default function CategoriesPage() {
             <ul className="space-y-2">
               {categories.map((category) => (
                 <li key={category._id} className="rounded-md border p-3">
-                  {category.name}
+                  {canEdit && editingId === category._id ? (
+                    <form
+                      className="flex items-center gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void handleRenameCategory();
+                      }}
+                    >
+                      <Input
+                        aria-label="Category name"
+                        value={editedName}
+                        onChange={(event) => setEditedName(event.target.value)}
+                        disabled={isRenaming}
+                      />
+
+                      <Button type="submit" disabled={!editedName.trim() || isRenaming}>
+                        {isRenaming ? "Saving..." : "Save"}
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleCancelEditing}
+                        disabled={isRenaming}
+                      >
+                        Cancel
+                      </Button>
+                    </form>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2">
+                      <span>{category.name}</span>
+
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Rename ${category.name}`}
+                          disabled={isRenaming}
+                          onClick={() => handleStartEditing(category._id, category.name)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
