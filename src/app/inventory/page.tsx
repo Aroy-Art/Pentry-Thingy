@@ -3,6 +3,7 @@
 import { api } from "@convex/_generated/api";
 import type { Doc, Id } from "@convex/_generated/dataModel";
 import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import {
   ArchiveIcon,
   BoxIcon,
@@ -27,12 +28,20 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Item, ItemContent, ItemDescription, ItemFooter, ItemTitle } from "@/components/ui/item";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemHeader,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentHousehold } from "@/hooks/use-current-household";
 import { AddStockDialog } from "./add-stock-dialog";
 
 type StockRow = Doc<"stock"> & { quantity: number };
+type Product = FunctionReturnType<typeof api.products.list>[number];
 
 const KIND_ICON: Record<Doc<"locations">["kind"], LucideIcon> = {
   fridge: RefrigeratorIcon,
@@ -63,9 +72,19 @@ function BestBefore({ expiresAt }: { expiresAt?: number }) {
   return <ItemDescription>{date}</ItemDescription>;
 }
 
-function StockItem({ row, product }: { row: StockRow; product?: Doc<"products"> }) {
+function StockItem({ row, product }: { row: StockRow; product?: Product }) {
   return (
     <Item variant="outline" className="w-40 bg-card" render={<li />}>
+      {product?.imageUrl && (
+        <ItemHeader>
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by Convex, not optimizable */}
+          <img
+            src={product.imageUrl}
+            alt=""
+            className="aspect-square w-full rounded-md object-cover"
+          />
+        </ItemHeader>
+      )}
       <ItemContent>
         <ItemTitle className="line-clamp-2">{product?.name ?? "Unknown product"}</ItemTitle>
         <ItemDescription className="tabular-nums">
@@ -89,7 +108,7 @@ function Shelf({
 }: {
   location: Doc<"locations">;
   rows: StockRow[];
-  products: Map<Id<"products">, Doc<"products">>;
+  products: Map<Id<"products">, Product>;
 }) {
   const Icon = KIND_ICON[location.kind];
   return (
@@ -123,7 +142,7 @@ function Shelf({
 }
 
 // Soonest best-before first, undated last, then by name
-function byExpiryThenName(products: Map<Id<"products">, Doc<"products">>) {
+function byExpiryThenName(products: Map<Id<"products">, Product>) {
   return (a: StockRow, b: StockRow) =>
     (a.expiresAt ?? Infinity) - (b.expiresAt ?? Infinity) ||
     (products.get(a.productId)?.name ?? "").localeCompare(products.get(b.productId)?.name ?? "");
