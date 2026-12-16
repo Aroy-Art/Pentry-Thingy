@@ -86,6 +86,8 @@ export default defineSchema({
     defaultUnit: unit,
     barcode: v.optional(v.string()),
     notes: v.optional(v.string()),
+    // Photo of the product, shown on the inventory shelves
+    imageId: v.optional(v.id("_storage")),
   })
     .index("by_household", ["householdId"])
     .index("by_household_category", ["householdId", "categoryId"])

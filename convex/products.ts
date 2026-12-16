@@ -60,6 +60,23 @@ async function assertBarcodeFree(
   }
 }
 
+// Uploads must be images; anything else is deleted so it doesn't linger in storage
+async function assertImage(ctx: MutationCtx, id: Id<"_storage"> | undefined) {
+  if (id === undefined) return;
+  const file = await ctx.db.system.get("_storage", id);
+  if (file === null) throw new Error("Image not found");
+  if (!file.contentType?.startsWith("image/")) {
+    await ctx.storage.delete(id);
+    throw new Error("Product image must be an image file");
+  }
+}
+
+// Adds a short-lived URL for the product's image, or null when it has none
+async function withImageUrl(ctx: QueryCtx, product: Doc<"products">) {
+  const imageUrl = product.imageId ? await ctx.storage.getUrl(product.imageId) : null;
+  return { ...product, imageUrl };
+}
+
 /* Loads a product and checks the user may edit it */
 async function editableProduct(ctx: MutationCtx, id: Id<"products">) {
   const product = await ctx.db.get("products", id);
@@ -76,18 +93,30 @@ export const list = query({
       .query("products")
       .withIndex("by_household", (q) => q.eq("householdId", householdId))
       .collect();
-    return rows.sort((a, b) => a.name.localeCompare(b.name));
+    rows.sort((a, b) => a.name.localeCompare(b.name));
+    return await Promise.all(rows.map((p) => withImageUrl(ctx, p)));
   },
 });
 
 // Null when the product doesn't exist (e.g. just removed); throws for non-members
 export const get = query({
   args: { id: v.id("products") },
-  handler: async (ctx, { id }): Promise<Doc<"products"> | null> => {
+  handler: async (ctx, { id }) => {
     const product = await ctx.db.get("products", id);
     if (product === null) return null;
     await requireRole(ctx, product.householdId, "viewer");
-    return product;
+    return await withImageUrl(ctx, product);
+  },
+});
+
+// Step 1 of adding a product image: POST the file here, then pass the returned
+// storageId as `imageId` to create / update
+export const generateUploadUrl = mutation({
+  args: { householdId: v.id("households") },
+  returns: v.string(),
+  handler: async (ctx, { householdId }) => {
+    await requireRole(ctx, householdId, "editor");
+    return await ctx.storage.generateUploadUrl();
   },
 });
 
@@ -100,6 +129,7 @@ export const create = mutation({
     defaultUnit: unit,
     barcode: v.optional(v.string()),
     notes: v.optional(v.string()),
+    imageId: v.optional(v.id("_storage")),
   },
   returns: v.id("products"),
   handler: async (ctx, args) => {
@@ -109,6 +139,7 @@ export const create = mutation({
     await assertCategory(ctx, householdId, args.categoryId);
     await assertLocation(ctx, householdId, args.defaultLocationId);
     await assertBarcodeFree(ctx, householdId, barcode);
+    await assertImage(ctx, args.imageId);
     return await ctx.db.insert("products", {
       householdId,
       name: cleanName(args.name),
@@ -117,6 +148,7 @@ export const create = mutation({
       defaultUnit: args.defaultUnit,
       barcode,
       notes: cleanOptional(args.notes),
+      imageId: args.imageId,
     });
   },
 });
@@ -131,6 +163,7 @@ export const update = mutation({
     defaultUnit: v.optional(unit),
     barcode: v.optional(v.union(v.string(), v.null())),
     notes: v.optional(v.union(v.string(), v.null())),
+    imageId: v.optional(v.union(v.id("_storage"), v.null())),
   },
   returns: v.null(),
   handler: async (ctx, { id, ...args }) => {
@@ -152,6 +185,10 @@ export const update = mutation({
       await assertBarcodeFree(ctx, householdId, patch.barcode, id);
     }
     if (args.notes !== undefined) patch.notes = cleanOptional(args.notes ?? undefined);
+    if (args.imageId !== undefined) {
+      patch.imageId = args.imageId ?? undefined;
+      await assertImage(ctx, patch.imageId);
+    }
 
     if (args.defaultUnit !== undefined && args.defaultUnit !== product.defaultUnit) {
       // Stock amounts are stored in the product's dimension, so g → l would break them
@@ -170,6 +207,10 @@ export const update = mutation({
     }
 
     await ctx.db.patch("products", id, patch);
+    // The replaced or cleared image isn't referenced anywhere else
+    if (args.imageId !== undefined && product.imageId && product.imageId !== patch.imageId) {
+      await ctx.storage.delete(product.imageId);
+    }
     return null;
   },
 });
@@ -179,13 +220,14 @@ export const remove = mutation({
   args: { id: v.id("products") },
   returns: v.null(),
   handler: async (ctx, { id }) => {
-    await editableProduct(ctx, id);
+    const product = await editableProduct(ctx, id);
     const stock = await ctx.db
       .query("stock")
       .withIndex("by_product", (q) => q.eq("productId", id))
       .collect();
     for (const entry of stock) await ctx.db.delete("stock", entry._id);
     await ctx.db.delete("products", id);
+    if (product.imageId) await ctx.storage.delete(product.imageId);
     return null;
   },
 });
