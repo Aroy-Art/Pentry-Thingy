@@ -3,8 +3,18 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,9 +29,16 @@ export default function CategoriesPage() {
   const [editingId, setEditingId] = useState<Id<"categories"> | null>(null);
   const [editedName, setEditedName] = useState("");
   const [isRenaming, setIsRenaming] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<{
+    id: Id<"categories">;
+    name: string;
+  } | null>(null);
+
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const createCategory = useMutation(api.categories.create);
   const renameCategory = useMutation(api.categories.rename);
+  const deleteCategory = useMutation(api.categories.remove);
 
   const categories = useQuery(
     api.categories.list,
@@ -90,6 +107,30 @@ export default function CategoriesPage() {
       }
     } finally {
       setIsRenaming(false);
+    }
+  }
+
+  async function handleDeleteCategory() {
+    if (!canEdit || !categoryToDelete || isDeleting) {
+      return;
+    }
+
+    setError("");
+    setIsDeleting(true);
+
+    try {
+      await deleteCategory({
+        id: categoryToDelete.id,
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("Category is still used by products")) {
+        setError("This category cannot be deleted because it is used by existing products.");
+      } else {
+        setError("Could not delete category. Please try again.");
+      }
+    } finally {
+      setIsDeleting(false);
+      setCategoryToDelete(null);
     }
   }
 
@@ -175,15 +216,34 @@ export default function CategoriesPage() {
                       <span>{category.name}</span>
 
                       {canEdit && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Rename ${category.name}`}
-                          disabled={isRenaming}
-                          onClick={() => handleStartEditing(category._id, category.name)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Rename ${category.name}`}
+                            disabled={isRenaming || isDeleting}
+                            onClick={() => handleStartEditing(category._id, category.name)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive"
+                            aria-label={`Delete ${category.name}`}
+                            disabled={isRenaming || isDeleting}
+                            onClick={() => {
+                              setError("");
+                              setCategoryToDelete({
+                                id: category._id,
+                                name: category.name,
+                              });
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       )}
                     </div>
                   )}
@@ -193,6 +253,38 @@ export default function CategoriesPage() {
           )}
         </CardContent>
       </Card>
+
+      <AlertDialog
+        open={categoryToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !isDeleting) {
+            setCategoryToDelete(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete category?</AlertDialogTitle>
+
+            <AlertDialogDescription>
+              Are you sure you want to delete {categoryToDelete?.name}? This action cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+
+            <AlertDialogAction
+              variant="destructive"
+              disabled={isDeleting || !canEdit}
+              onClick={() => void handleDeleteCategory()}
+            >
+              {isDeleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </main>
   );
 }
