@@ -10,6 +10,7 @@
 
 import type * as access from "../access.js";
 import type * as auth from "../auth.js";
+import type * as categories from "../categories.js";
 import type * as extract from "../extract.js";
 import type * as households from "../households.js";
 import type * as image from "../image.js";
@@ -29,6 +30,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   access: typeof access;
   auth: typeof auth;
+  categories: typeof categories;
   extract: typeof extract;
   households: typeof households;
   image: typeof image;
