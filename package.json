@@ -18,7 +18,8 @@
     "format:check": "biome check",
     "db:up": "docker compose -f docker/docker-compose.yml up -d",
     "db:down": "docker compose -f docker/docker-compose.yml down",
-    "db:admin-key": "docker compose -f docker/docker-compose.yml exec backend ./generate_admin_key.sh"
+    "db:admin-key": "docker compose -f docker/docker-compose.yml exec backend ./generate_admin_key.sh",
+    "db:reset": "./scripts/db-reset.sh"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
