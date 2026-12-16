@@ -194,8 +194,8 @@ export default function InventoryPage() {
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 self-start p-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold">Inventory</h1>
-        {canEdit && products && locations && locations.length > 0 && (
-          <AddStockDialog products={products} locations={locations} />
+        {canEdit && household && products && locations && locations.length > 0 && (
+          <AddStockDialog householdId={household._id} products={products} locations={locations} />
         )}
       </div>
       {content}
