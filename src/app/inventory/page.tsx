@@ -30,6 +30,7 @@ import {
 import { Item, ItemContent, ItemDescription, ItemFooter, ItemTitle } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentHousehold } from "@/hooks/use-current-household";
+import { AddStockDialog } from "./add-stock-dialog";
 
 type StockRow = Doc<"stock"> & { quantity: number };
 
@@ -129,7 +130,7 @@ function byExpiryThenName(products: Map<Id<"products">, Doc<"products">>) {
 }
 
 export default function InventoryPage() {
-  const { household, current } = useCurrentHousehold();
+  const { household, current, canEdit } = useCurrentHousehold();
   const args = household ? { householdId: household._id } : "skip";
   const stock = useQuery(api.stock.list, args);
   const products = useQuery(api.products.list, args);
@@ -191,7 +192,12 @@ export default function InventoryPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 self-start p-6">
-      <h1 className="text-2xl font-semibold">Inventory</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Inventory</h1>
+        {canEdit && products && locations && locations.length > 0 && (
+          <AddStockDialog products={products} locations={locations} />
+        )}
+      </div>
       {content}
     </main>
   );
