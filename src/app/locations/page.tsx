@@ -3,17 +3,36 @@
 import { api } from "@convex/_generated/api";
 import { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
+import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  Box,
+  Check,
+  House,
+  MapPin,
+  Pencil,
+  Plus,
+  Refrigerator,
+  ShieldCheck,
+  Snowflake,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useState } from "react";
-
-import { MapPin, Plus, ShieldCheck, House, Pencil, Trash2, ArrowUp, ArrowDown, X, Check, Archive, Refrigerator, Snowflake, Box } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 
 type LocationKind = "fridge" | "freezer" | "pantry" | "other";
 
@@ -26,8 +45,8 @@ const ROLE_LABELS = {
 const LOCATION_KINDS = [
   { value: "fridge", label: "Fridge", icon: Refrigerator },
   { value: "freezer", label: "Freezer", icon: Snowflake },
-  { value: "pantry", label: "Pantry",  icon: Archive},
-  { value: "other", label: "Other", icon: Box},
+  { value: "pantry", label: "Pantry", icon: Archive },
+  { value: "other", label: "Other", icon: Box },
 ] as const;
 
 export default function LocationsPage() {
@@ -36,10 +55,7 @@ export default function LocationsPage() {
   const householdId = current?.household._id;
 
   // Locations
-  const locations = useQuery(
-    api.locations.list,
-    householdId ? { householdId } : "skip"
-  );
+  const locations = useQuery(api.locations.list, householdId ? { householdId } : "skip");
 
   // Permissions
   const role = current?.role;
@@ -70,7 +86,7 @@ export default function LocationsPage() {
   }
 
   //runs one request, shows its message or error, and says if it worked
-  async function run(action: ()=> Promise<unknown>, success: string) {
+  async function run(action: () => Promise<unknown>, success: string) {
     setLoading(true);
     clearFeedback();
     try {
@@ -100,9 +116,7 @@ export default function LocationsPage() {
   }
 
   // Edit
-  function startEditing(
-    location: NonNullable<typeof locations>[number]
-  ) {
+  function startEditing(location: NonNullable<typeof locations>[number]) {
     setEditingId(location._id);
     setEditName(location.name);
     setEditKind(location.kind);
@@ -136,7 +150,7 @@ export default function LocationsPage() {
   }
 
   // Loading
-  if (current === undefined ) {
+  if (current === undefined) {
     return <div className="p-6">Loading locations...</div>;
   }
 
@@ -163,10 +177,14 @@ export default function LocationsPage() {
         </div>
 
         {canEdit && (
-          <Button onClick={() => {
+          <Button
+            onClick={() => {
               clearFeedback();
               setShowCreate(!showCreate);
-            }} className="gap-2" disabled={loading}>
+            }}
+            className="gap-2"
+            disabled={loading}
+          >
             {showCreate ? (
               <>
                 <X className="h-4 w-4" />
@@ -216,7 +234,7 @@ export default function LocationsPage() {
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Your access</p>
-              <p className="text-lg font-semibold">{role ? ROLE_LABELS[role]: "Unknown"}</p>
+              <p className="text-lg font-semibold">{role ? ROLE_LABELS[role] : "Unknown"}</p>
             </div>
           </CardContent>
         </Card>
@@ -258,39 +276,31 @@ export default function LocationsPage() {
                 <label className="text-sm font-medium">Location type</label>
                 <Select
                   value={newKind}
-                  onValueChange={(value) =>
-                    setNewKind(value as LocationKind)
-                  }
+                  onValueChange={(value) => setNewKind(value as LocationKind)}
                   disabled={loading}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
 
-                  <SelectContent>{LOCATION_KINDS.map((kind) => (
-                    <SelectItem key={kind.value} value={kind.value}>
-                      <kind.icon />
-                       {kind.label}
-                    </SelectItem>
-                  ))}
+                  <SelectContent>
+                    {LOCATION_KINDS.map((kind) => (
+                      <SelectItem key={kind.value} value={kind.value}>
+                        <kind.icon />
+                        {kind.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
             </div>
 
             <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setShowCreate(false)}
-                disabled={loading}
-              >
+              <Button variant="outline" onClick={() => setShowCreate(false)} disabled={loading}>
                 Cancel
               </Button>
 
-              <Button
-                onClick={handleCreate}
-                disabled={loading || !newName.trim()}
-              >
+              <Button onClick={handleCreate} disabled={loading || !newName.trim()}>
                 <Plus className="mr-2 h-4 w-4" />
                 {loading ? "Creating..." : "Create location"}
               </Button>
@@ -308,9 +318,7 @@ export default function LocationsPage() {
               <CardDescription>All storage locations belonging to your household.</CardDescription>
             </div>
 
-            <Badge variant="secondary">
-              {locations.length} locations
-            </Badge>
+            <Badge variant="secondary">{locations.length} locations</Badge>
           </div>
         </CardHeader>
 
@@ -322,30 +330,27 @@ export default function LocationsPage() {
               </div>
 
               <h3 className="font-semibold">No locations yet</h3>
-              <p className="mt-1 max-w-sm text-sm text-muted-foreground">Your household doest have any storage locations yet.</p>
+              <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                Your household doest have any storage locations yet.
+              </p>
 
               {canEdit && (
-                <Button
-                  onClick={() => setShowCreate(true)}
-                  className="mt-4"
-                  variant="outline"
-                >
-                  <Plus className="mr-2 h-4 w-4" />Create first location</Button>
+                <Button onClick={() => setShowCreate(true)} className="mt-4" variant="outline">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create first location
+                </Button>
               )}
             </div>
           ) : (
             <div className="space-y-1">
               {locations.map((location, index) => {
-                const kind = LOCATION_KINDS.find(
-                  (item) => item.value === location.kind
-                );
+                const kind = LOCATION_KINDS.find((item) => item.value === location.kind);
 
                 const isEditing = editingId === location._id;
 
                 return (
                   <div key={location._id}>
                     <div className="flex flex-col gap-3 rounded-lg p-3 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between">
-
                       {/* Location information */}
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="rounded-lg bg-muted p-2.5">
@@ -357,18 +362,14 @@ export default function LocationsPage() {
                             <div className="space-y-2">
                               <Input
                                 value={editName}
-                                onChange={(e) =>
-                                  setEditName(e.target.value)
-                                }
+                                onChange={(e) => setEditName(e.target.value)}
                                 placeholder="Location name"
                                 disabled={loading}
                               />
 
                               <Select
                                 value={editKind}
-                                onValueChange={(value) =>
-                                  setEditKind(value as LocationKind)
-                                }
+                                onValueChange={(value) => setEditKind(value as LocationKind)}
                                 disabled={loading}
                               >
                                 <SelectTrigger className="w-full sm:w-48">
@@ -377,11 +378,11 @@ export default function LocationsPage() {
 
                                 <SelectContent>
                                   {LOCATION_KINDS.map((item) => (
-                                  <SelectItem key={item.value} value={item.value}>
-                                    <item.icon />
-                                    {item.label}
-                                  </SelectItem>
-                                ))}
+                                    <SelectItem key={item.value} value={item.value}>
+                                      <item.icon />
+                                      {item.label}
+                                    </SelectItem>
+                                  ))}
                                 </SelectContent>
                               </Select>
                             </div>
@@ -428,9 +429,7 @@ export default function LocationsPage() {
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                onClick={() =>
-                                  handleMove(location._id, "up")
-                                }
+                                onClick={() => handleMove(location._id, "up")}
                                 disabled={loading || index === 0}
                                 aria-label="Move location up"
                               >
@@ -440,13 +439,8 @@ export default function LocationsPage() {
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                onClick={() =>
-                                  handleMove(location._id, "down")
-                                }
-                                disabled={
-                                  loading ||
-                                  index === locations.length - 1
-                                }
+                                onClick={() => handleMove(location._id, "down")}
+                                disabled={loading || index === locations.length - 1}
                                 aria-label="Move location down"
                               >
                                 <ArrowDown className="h-4 w-4" />
@@ -477,9 +471,7 @@ export default function LocationsPage() {
                       )}
                     </div>
 
-                    {index !== locations.length - 1 && (
-                      <Separator />
-                    )}
+                    {index !== locations.length - 1 && <Separator />}
                   </div>
                 );
               })}
