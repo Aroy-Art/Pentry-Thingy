@@ -3,7 +3,7 @@
 import { api } from "@convex/_generated/api";
 import type { Doc, Id } from "@convex/_generated/dataModel";
 import { sameDimension, UNIT_KEYS, UNITS, type Unit } from "@convex/units";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { format } from "date-fns";
 import { CalendarIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
@@ -27,7 +27,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -41,12 +41,23 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 
 type Props = {
+  householdId: Id<"households">;
   products: Doc<"products">[];
   locations: Doc<"locations">[];
 };
 
-// Adds stock of an existing product. Opened from the inventory page
-export function AddStockDialog({ products, locations }: Props) {
+// A product typed into the search that doesn't exist yet; created on submit
+type NewProduct = { _id: "new"; name: string };
+type Choice = Doc<"products"> | NewProduct;
+
+function isNew(choice: Choice): choice is NewProduct {
+  return choice._id === "new";
+}
+
+const NO_CATEGORY = "none";
+
+// Adds stock of an existing or new product. Opened from the inventory page
+export function AddStockDialog(props: Props) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -60,17 +71,26 @@ export function AddStockDialog({ products, locations }: Props) {
           <DialogDescription>Add a product you have at home.</DialogDescription>
         </DialogHeader>
         {/* Remounts on every open, so the form starts empty */}
-        {open && (
-          <AddStockForm products={products} locations={locations} onDone={() => setOpen(false)} />
-        )}
+        {open && <AddStockForm {...props} onDone={() => setOpen(false)} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function AddStockForm({ products, locations, onDone }: Props & { onDone: () => void }) {
+function AddStockForm({
+  householdId,
+  products,
+  locations,
+  onDone,
+}: Props & { onDone: () => void }) {
   const add = useMutation(api.stock.add);
-  const [product, setProduct] = useState<Doc<"products"> | null>(null);
+  const createProduct = useMutation(api.products.create);
+  const categories = useQuery(api.categories.list, { householdId });
+  const [query, setQuery] = useState("");
+  const [product, setProduct] = useState<Choice | null>(null);
+  const [categoryId, setCategoryId] = useState<string>(NO_CATEGORY);
+  // Product made by an earlier submit that then failed to add stock, so a retry reuses it
+  const [created, setCreated] = useState<{ name: string; id: Id<"products"> }>();
   const [locationId, setLocationId] = useState<Id<"locations"> | null>(null);
   const [quantity, setQuantity] = useState("1");
   const [unit, setUnit] = useState<Unit>("pcs");
@@ -78,18 +98,31 @@ function AddStockForm({ products, locations, onDone }: Props & { onDone: () => v
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
+  // Offer to create what was typed when no product has exactly that name
+  const typed = query.trim();
+  const exists = products.some((p) => p.name.toLowerCase() === typed.toLowerCase());
+  const choices: Choice[] =
+    typed === "" || exists ? products : [...products, { _id: "new", name: typed }];
+
   // Picking a product fills in its usual location and unit
-  function pickProduct(next: Doc<"products"> | null) {
+  function pickProduct(next: Choice | null) {
     setProduct(next);
-    if (next === null) return;
+    if (next === null || isNew(next)) return;
     setUnit(next.defaultUnit);
     if (next.defaultLocationId !== undefined) setLocationId(next.defaultLocationId);
   }
 
-  // Only units the product can be measured in (weight, volume, ...)
-  const units = UNIT_KEYS.filter((u) => product === null || sameDimension(u, product.defaultUnit));
+  // Only units an existing product can be measured in (weight, volume, ...).
+  // A new product takes whichever unit is picked as its default
+  const units = UNIT_KEYS.filter(
+    (u) => product === null || isNew(product) || sameDimension(u, product.defaultUnit),
+  );
   const unitItems = units.map((u) => ({ value: u, label: `${UNITS[u]} (${u})` }));
   const locationItems = locations.map((l) => ({ value: l._id, label: l.name }));
+  const categoryItems: { value: string; label: string }[] = [
+    { value: NO_CATEGORY, label: "No category" },
+    ...(categories ?? []).map((c) => ({ value: c._id, label: c.name })),
+  ];
 
   const amount = Number(quantity);
   const quantityValid = quantity.trim() !== "" && Number.isFinite(amount) && amount > 0;
@@ -101,8 +134,21 @@ function AddStockForm({ products, locations, onDone }: Props & { onDone: () => v
     setPending(true);
     setError(undefined);
     try {
+      let productId: Id<"products">;
+      if (!isNew(product)) productId = product._id;
+      else if (created?.name === product.name) productId = created.id;
+      else {
+        productId = await createProduct({
+          householdId,
+          name: product.name,
+          categoryId: categoryId === NO_CATEGORY ? undefined : (categoryId as Id<"categories">),
+          defaultUnit: unit,
+          defaultLocationId: locationId,
+        });
+        setCreated({ name: product.name, id: productId });
+      }
       await add({
-        productId: product._id,
+        productId,
         locationId,
         quantity: amount,
         unit,
@@ -122,25 +168,62 @@ function AddStockForm({ products, locations, onDone }: Props & { onDone: () => v
         <Field>
           <FieldLabel htmlFor="add-stock-product">Product</FieldLabel>
           <Combobox
-            items={products}
+            items={choices}
             value={product}
             onValueChange={pickProduct}
-            itemToStringLabel={(p: Doc<"products">) => p.name}
+            onInputValueChange={setQuery}
+            itemToStringLabel={(p: Choice) => p.name}
             isItemEqualToValue={(a, b) => a._id === b._id}
           >
-            <ComboboxInput id="add-stock-product" placeholder="Search products" />
+            <ComboboxInput id="add-stock-product" placeholder="Search or create a product" />
             <ComboboxContent>
-              <ComboboxEmpty>No products found.</ComboboxEmpty>
+              <ComboboxEmpty>Type a name to create a product.</ComboboxEmpty>
               <ComboboxList>
-                {(p: Doc<"products">) => (
-                  <ComboboxItem key={p._id} value={p}>
-                    {p.name}
-                  </ComboboxItem>
-                )}
+                {(p: Choice) =>
+                  isNew(p) ? (
+                    <ComboboxItem key="new" value={p}>
+                      <PlusIcon />
+                      Create “{p.name}”
+                    </ComboboxItem>
+                  ) : (
+                    <ComboboxItem key={p._id} value={p}>
+                      {p.name}
+                    </ComboboxItem>
+                  )
+                }
               </ComboboxList>
             </ComboboxContent>
           </Combobox>
+          {product !== null && isNew(product) && (
+            <FieldDescription>
+              New product. Its unit and location become its defaults.
+            </FieldDescription>
+          )}
         </Field>
+
+        {product !== null && isNew(product) && (
+          <Field>
+            <FieldLabel htmlFor="add-stock-category">Category</FieldLabel>
+            <Select
+              items={categoryItems}
+              value={categoryId}
+              onValueChange={(next) => next && setCategoryId(next)}
+            >
+              <SelectTrigger id="add-stock-category" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {categoryItems.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
 
         <Field>
           <FieldLabel htmlFor="add-stock-location">Location</FieldLabel>
