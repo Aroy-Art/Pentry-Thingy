@@ -24,13 +24,13 @@ const mainLinks = [
   { title: "Home", href: "/", icon: House },
   { title: "Inventory", href: "/inventory", icon: Package },
   { title: "Receipts", href: "/receipts", icon: Receipt },
-  { title: "Locations", href: "/settings/locations", icon: MapPin },
-  { title: "Categories", href: "/settings/categories", icon: Tags },
+  { title: "Locations", href: "/locations", icon: MapPin },
+  { title: "Categories", href: "/categories", icon: Tags },
 ];
 
 const adminLinks = [
   { title: "Admin", href: "/admin", icon: Shield },
-  { title: "Users", href: "/admin/users", icon: Users },
+  { title: "Members", href: "/admin/members", icon: Users },
 ];
 
 const accountLinks = [{ title: "Account", href: "/settings/account", icon: User2 }];

@@ -6,9 +6,14 @@ import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/s
 import { requireRole } from "./access";
 import { role } from "./schema";
 
+/* Expected failures are returned, not thrown, so the client doesn't log them as errors */
+const fail = (error: string) => ({ ok: false as const, error });
+const failure = v.object({ ok: v.literal(false), error: v.string() });
+const ok = v.object({ ok: v.literal(true) });
+
 export const add = mutation({
   args: { householdId: v.id("households"), username: v.string(), role },
-  returns: v.id("memberships"),
+  returns: v.union(v.object({ ok: v.literal(true), membershipId: v.id("memberships") }), failure),
   handler: async (ctx, { householdId, username, role }) => {
     await requireRole(ctx, householdId, "admin");
 
@@ -16,16 +21,17 @@ export const add = mutation({
       username: username.trim(),
     });
     const userId = raw === null ? null : ctx.db.normalizeId("users", raw);
-    if (userId === null) throw new Error("No user with that username");
+    if (userId === null) return fail("No user with that username");
 
     const existing = await ctx.db
       .query("memberships")
       .withIndex("by_household_user", (q) => q.eq("householdId", householdId).eq("userId", userId))
       .unique();
-    if (existing !== null) throw new Error("Already a member");
+    if (existing !== null) return fail("Already a member");
 
     await removeEmptySoloHouseholds(ctx, userId);
-    return await ctx.db.insert("memberships", { householdId, userId, role });
+    const membershipId = await ctx.db.insert("memberships", { householdId, userId, role });
+    return { ok: true as const, membershipId };
   },
 });
 
@@ -80,11 +86,11 @@ async function adminCount(ctx: QueryCtx, householdeId: Id<"households">) {
   return rows.filter((m) => m.role === "admin").length;
 }
 
-async function assertNotLastAdmin(ctx: QueryCtx, m: Doc<"memberships">) {
-  if (m.role === "admin" && (await adminCount(ctx, m.householdId)) <= 1) {
-    throw new Error("A household needs at least one admin");
-  }
+async function isLastAdmin(ctx: QueryCtx, m: Doc<"memberships">) {
+  return m.role === "admin" && (await adminCount(ctx, m.householdId)) <= 1;
 }
+
+const LAST_ADMIN = "A household needs at least one admin";
 
 export const list = query({
   args: { householdId: v.id("households") },
@@ -109,28 +115,28 @@ export const list = query({
 
 export const setRole = mutation({
   args: { membershipId: v.id("memberships"), role },
-  returns: v.null(),
+  returns: v.union(ok, failure),
   handler: async (ctx, { membershipId, role }) => {
     const m = await ctx.db.get("memberships", membershipId);
     if (m === null) throw new Error("Member not found");
     await requireRole(ctx, m.householdId, "admin");
-    if (role !== "admin") await assertNotLastAdmin(ctx, m);
+    if (role !== "admin" && (await isLastAdmin(ctx, m))) return fail(LAST_ADMIN);
     await ctx.db.patch("memberships", membershipId, { role });
-    return null;
+    return { ok: true as const };
   },
 });
 
 export const remove = mutation({
   args: { membershipId: v.id("memberships") },
-  returns: v.null(),
+  returns: v.union(ok, failure),
   handler: async (ctx, { membershipId }) => {
     const m = await ctx.db.get("memberships", membershipId);
     if (m === null) throw new Error("Member not found");
     const userId = await getAuthUserId(ctx);
     // Anyone may leave; only admins remove others
     if (m.userId !== userId) await requireRole(ctx, m.householdId, "admin");
-    await assertNotLastAdmin(ctx, m);
+    if (await isLastAdmin(ctx, m)) return fail(LAST_ADMIN);
     await ctx.db.delete("memberships", membershipId);
-    return null;
+    return { ok: true as const };
   },
 });

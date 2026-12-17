@@ -50,11 +50,9 @@ test("last admin guard works", async () => {
   const rows = await alice.as.query(api.members.list, { householdId: alice.householdId });
   const membershipId = rows[0].membershipId;
 
-  await expect(
-    alice.as.mutation(api.members.setRole, { membershipId, role: "editor" }),
-  ).rejects.toThrow("A household needs at least one admin");
-
-  await expect(alice.as.mutation(api.members.remove, { membershipId })).rejects.toThrow(
-    "A household needs at least one admin",
+  const failure = { ok: false, error: "A household needs at least one admin" };
+  expect(await alice.as.mutation(api.members.setRole, { membershipId, role: "editor" })).toEqual(
+    failure,
   );
+  expect(await alice.as.mutation(api.members.remove, { membershipId })).toEqual(failure);
 });
