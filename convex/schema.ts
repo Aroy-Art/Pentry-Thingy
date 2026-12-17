@@ -84,6 +84,9 @@ export default defineSchema({
     defaultLocationId: v.optional(v.id("locations")),
     // Fixes the product's dimension: stock of it is always counted, weighed or measured
     defaultUnit: unit,
+    // Usual amount bought at once (500 g butter, 1 l milk), in base units like
+    // stock amounts (see units.ts). Prefills the quantity when adding stock
+    defaultSize: v.optional(v.number()),
     barcode: v.optional(v.string()),
     notes: v.optional(v.string()),
     // Photo of the product, shown on the inventory shelves

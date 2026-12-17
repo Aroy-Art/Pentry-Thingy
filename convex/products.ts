@@ -3,7 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { requireRole } from "./access";
 import { unit } from "./schema";
-import { sameDimension } from "./units";
+import { sameDimension, toBase, type Unit } from "./units";
 
 function cleanName(name: string) {
   const trimmed = name.trim();
@@ -58,6 +58,14 @@ async function assertBarcodeFree(
   if (other !== null && other._id !== except) {
     throw new Error(`Barcode ${barcode} already belongs to ${other.name}`);
   }
+}
+
+// Default size is entered in the product's unit and stored in base units
+function sizeAmount(size: number | undefined, u: Unit) {
+  if (size === undefined) return undefined;
+  const amount = toBase(size, u);
+  if (amount === 0) throw new Error("Default size must be more than 0");
+  return amount;
 }
 
 // Uploads must be images; anything else is deleted so it doesn't linger in storage
@@ -127,6 +135,8 @@ export const create = mutation({
     categoryId: v.optional(v.id("categories")),
     defaultLocationId: v.optional(v.id("locations")),
     defaultUnit: unit,
+    // In defaultUnit
+    defaultSize: v.optional(v.number()),
     barcode: v.optional(v.string()),
     notes: v.optional(v.string()),
     imageId: v.optional(v.id("_storage")),
@@ -146,6 +156,7 @@ export const create = mutation({
       categoryId: args.categoryId,
       defaultLocationId: args.defaultLocationId,
       defaultUnit: args.defaultUnit,
+      defaultSize: sizeAmount(args.defaultSize, args.defaultUnit),
       barcode,
       notes: cleanOptional(args.notes),
       imageId: args.imageId,
@@ -161,6 +172,8 @@ export const update = mutation({
     categoryId: v.optional(v.union(v.id("categories"), v.null())),
     defaultLocationId: v.optional(v.union(v.id("locations"), v.null())),
     defaultUnit: v.optional(unit),
+    // In the new defaultUnit when it's given, else the current one
+    defaultSize: v.optional(v.union(v.number(), v.null())),
     barcode: v.optional(v.union(v.string(), v.null())),
     notes: v.optional(v.union(v.string(), v.null())),
     imageId: v.optional(v.union(v.id("_storage"), v.null())),
@@ -204,6 +217,14 @@ export const update = mutation({
         }
       }
       patch.defaultUnit = args.defaultUnit;
+      // A size in another dimension means nothing anymore (500 g isn't a volume)
+      if (!sameDimension(args.defaultUnit, product.defaultUnit)) patch.defaultSize = undefined;
+    }
+    if (args.defaultSize !== undefined) {
+      patch.defaultSize = sizeAmount(
+        args.defaultSize ?? undefined,
+        args.defaultUnit ?? product.defaultUnit,
+      );
     }
 
     await ctx.db.patch("products", id, patch);
