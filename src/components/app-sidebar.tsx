@@ -3,7 +3,7 @@
 import { api } from "@convex/_generated/api";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import { House, LogOut, MapPin, Package, Receipt, Shield, Tags, User2, Users } from "lucide-react";
+import { House, LogOut, MapPin, Package, Receipt, Settings, Tags, User2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -24,16 +24,15 @@ const mainLinks = [
   { title: "Home", href: "/", icon: House },
   { title: "Inventory", href: "/inventory", icon: Package },
   { title: "Receipts", href: "/receipts", icon: Receipt },
-  { title: "Locations", href: "/settings/locations", icon: MapPin },
-  { title: "Categories", href: "/settings/categories", icon: Tags },
+  { title: "Locations", href: "/locations", icon: MapPin },
+  { title: "Categories", href: "/categories", icon: Tags },
 ];
 
 const adminLinks = [
-  { title: "Admin", href: "/admin", icon: Shield },
-  { title: "Members", href: "/admin/members", icon: Users },
+  { title: "Setting", href: "/settings", icon: Settings },
 ];
 
-const accountLinks = [{ title: "Account", href: "/settings/account", icon: User2 }];
+const accountLinks = [{ title: "Account", href: "/account", icon: User2 }];
 
 export function AppSidebar() {
   const { signOut } = useAuthActions();
