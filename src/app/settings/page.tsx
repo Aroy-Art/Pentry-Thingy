@@ -25,20 +25,17 @@ const settingsLinks = [
     href: "/account",
     icon: User2,
   },
+  {
+    title: "Members",
+    description: "Add people to your household.",
+    href: "/admin/members",
+    icon: Users,
+   },
 ];
 
-const membersLink = {
-  title: "Members",
-  description: "Add people to your household.",
-  href: "/admin/members",
-  icon: Users,
-};
+
 
 export default function SettingsPage() {
-  const { isAdmin } = useCurrentHousehold();
-
-  const links = isAdmin ? [...settingsLinks, membersLink] : settingsLinks;
-
   return (
     <div className="mx-auto max-w-5xl space-y-8 p-6">
       <div className="space-y-1">
