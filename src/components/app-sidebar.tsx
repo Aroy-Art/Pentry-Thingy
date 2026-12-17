@@ -30,7 +30,7 @@ const mainLinks = [
 
 const adminLinks = [
   { title: "Admin", href: "/admin", icon: Shield },
-  { title: "Users", href: "/admin/users", icon: Users },
+  { title: "Members", href: "/admin/members", icon: Users },
 ];
 
 const accountLinks = [{ title: "Account", href: "/settings/account", icon: User2 }];
