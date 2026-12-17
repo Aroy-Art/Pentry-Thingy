@@ -72,7 +72,8 @@ export default function MembersPage() {
     if (!household) return;
     setError("");
     try {
-      await addMember({ householdId: household._id, username, role: newRole });
+      const res = await addMember({ householdId: household._id, username, role: newRole });
+      if (!res.ok) return setError(res.error);
       setOpen(false);
     } catch (e) {
       // backend throws error
@@ -203,10 +204,11 @@ export default function MembersPage() {
                         try {
                           setTableError("");
                           // Send membership id and new role to the backend
-                          await changeRole({
+                          const res = await changeRole({
                             membershipId: m.membershipId,
                             role: selectedRole,
                           });
+                          if (!res.ok) setTableError(res.error);
                         } catch (e) {
                           setTableError(getErrorMessage(e));
                         }
@@ -236,7 +238,8 @@ export default function MembersPage() {
                       onClick={async () => {
                         try {
                           setTableError("");
-                          await removeMember({ membershipId: m.membershipId });
+                          const res = await removeMember({ membershipId: m.membershipId });
+                          if (!res.ok) setTableError(res.error);
                         } catch (e) {
                           setTableError(getErrorMessage(e));
                         }
