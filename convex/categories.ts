@@ -3,6 +3,11 @@ import type { Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
 import { requireRole } from "./access";
 
+/* Expected failures are returned, not thrown, so the client doesn't log them as errors */
+const fail = (error: string) => ({ ok: false as const, error });
+const failure = v.object({ ok: v.literal(false), error: v.string() });
+const ok = v.object({ ok: v.literal(true) });
+
 async function householdCategories(ctx: QueryCtx, householdId: Id<"households">) {
   const rows = await ctx.db
     .query("categories")
@@ -16,23 +21,20 @@ async function householdCategories(ctx: QueryCtx, householdId: Id<"households">)
   );
 }
 
-function cleanName(name: string) {
-  const trimmed = name.trim();
-  if (trimmed === "") throw new Error("Category name can't be empty");
-  return trimmed;
-}
-
-async function assertUniqueName(
+/* Returns why the (trimmed) name can't be used, or null if it's fine */
+async function nameProblem(
   ctx: QueryCtx,
   householdId: Id<"households">,
   name: string,
   except?: Id<"categories">,
 ) {
+  if (name === "") return "Category name can't be empty";
   const rows = await householdCategories(ctx, householdId);
   const lower = name.toLowerCase();
   if (rows.some((c) => c._id !== except && c.name.toLowerCase() === lower)) {
-    throw new Error(`A category called "${name}" already exists`);
+    return `A category called "${name}" already exists`;
   }
+  return null;
 }
 
 /* Loads a category and checks the user may edit it */
@@ -53,37 +55,40 @@ export const list = query({
 
 export const create = mutation({
   args: { householdId: v.id("households"), name: v.string(), color: v.optional(v.string()) },
-  returns: v.id("categories"),
+  returns: v.union(v.object({ ok: v.literal(true), id: v.id("categories") }), failure),
   handler: async (ctx, { householdId, name, color }) => {
     await requireRole(ctx, householdId, "editor");
-    const clean = cleanName(name);
-    await assertUniqueName(ctx, householdId, clean);
+    const clean = name.trim();
+    const problem = await nameProblem(ctx, householdId, clean);
+    if (problem !== null) return fail(problem);
     const rows = await householdCategories(ctx, householdId);
     // New categories go last. If some are still unsorted, staying unsorted keeps
     // it last (creation order); otherwise it takes the next number
     const sort = rows.some((c) => c.sort === undefined)
       ? undefined
       : rows.reduce((max, c) => Math.max(max, c.sort ?? -1), -1) + 1;
-    return await ctx.db.insert("categories", { householdId, name: clean, color, sort });
+    const id = await ctx.db.insert("categories", { householdId, name: clean, color, sort });
+    return { ok: true as const, id };
   },
 });
 
 export const rename = mutation({
   args: { id: v.id("categories"), name: v.string() },
-  returns: v.null(),
+  returns: v.union(ok, failure),
   handler: async (ctx, { id, name }) => {
     const category = await editableCategory(ctx, id);
-    const clean = cleanName(name);
-    await assertUniqueName(ctx, category.householdId, clean, id);
+    const clean = name.trim();
+    const problem = await nameProblem(ctx, category.householdId, clean, id);
+    if (problem !== null) return fail(problem);
     await ctx.db.patch("categories", id, { name: clean });
-    return null;
+    return { ok: true as const };
   },
 });
 
 // Blocked while any product still uses the category
 export const remove = mutation({
   args: { id: v.id("categories") },
-  returns: v.null(),
+  returns: v.union(ok, failure),
   handler: async (ctx, { id }) => {
     const category = await editableCategory(ctx, id);
     const used = await ctx.db
@@ -92,9 +97,11 @@ export const remove = mutation({
         q.eq("householdId", category.householdId).eq("categoryId", id),
       )
       .first();
-    if (used !== null) throw new Error("Category is still used by products");
+    if (used !== null) {
+      return fail("This category cannot be deleted because it is used by existing products.");
+    }
     await ctx.db.delete("categories", id);
-    return null;
+    return { ok: true as const };
   },
 });
 

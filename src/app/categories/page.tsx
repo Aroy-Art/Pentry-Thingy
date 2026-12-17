@@ -56,18 +56,15 @@ export default function CategoriesPage() {
     setIsCreating(true);
 
     try {
-      await createCategory({
+      const res = await createCategory({
         householdId: household._id,
         name: newCategory.trim(),
       });
+      if (!res.ok) return setError(res.error);
 
       setNewCategory("");
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("already exists")) {
-        setError("A category with this name already exists.");
-      } else {
-        setError("Could not create category. Please try again.");
-      }
+    } catch {
+      setError("Could not create category. Please try again.");
     } finally {
       setIsCreating(false);
     }
@@ -94,19 +91,16 @@ export default function CategoriesPage() {
     setIsRenaming(true);
 
     try {
-      await renameCategory({
+      const res = await renameCategory({
         id: editingId,
         name: editedName.trim(),
       });
+      if (!res.ok) return setError(res.error);
 
       setEditingId(null);
       setEditedName("");
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("already exists")) {
-        setError("A category with this name already exists.");
-      } else {
-        setError("Could not rename category. Please try again.");
-      }
+    } catch {
+      setError("Could not rename category. Please try again.");
     } finally {
       setIsRenaming(false);
     }
@@ -121,15 +115,12 @@ export default function CategoriesPage() {
     setIsDeleting(true);
 
     try {
-      await deleteCategory({
+      const res = await deleteCategory({
         id: categoryToDelete.id,
       });
-    } catch (error) {
-      if (error instanceof Error && error.message.includes("Category is still used by products")) {
-        setError("This category cannot be deleted because it is used by existing products.");
-      } else {
-        setError("Could not delete category. Please try again.");
-      }
+      if (!res.ok) setError(res.error);
+    } catch {
+      setError("Could not delete category. Please try again.");
     } finally {
       setIsDeleting(false);
       setCategoryToDelete(null);
