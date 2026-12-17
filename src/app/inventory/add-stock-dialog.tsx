@@ -2,12 +2,12 @@
 
 import { api } from "@convex/_generated/api";
 import type { Doc, Id } from "@convex/_generated/dataModel";
-import { sameDimension, UNIT_KEYS, UNITS, type Unit } from "@convex/units";
+import { fromBase, sameDimension, UNIT_KEYS, UNITS, type Unit } from "@convex/units";
 import { useMutation } from "convex/react";
 import { format } from "date-fns";
 import { CalendarIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
-import { NewProductDialog } from "@/components/new-product-dialog";
+import { type CreatedProduct, ProductDialog } from "@/components/product-dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -101,10 +101,13 @@ function AddStockForm({
   const exists = products.some((p) => p.name.toLowerCase() === typed.toLowerCase());
   const choices: Choice[] = exists ? products : [...products, { _id: "new", name: typed }];
 
-  // Picking a product fills in its usual location and unit
-  function selectProduct(next: Pick<Doc<"products">, "_id" | "defaultUnit" | "defaultLocationId">) {
+  // Picking a product fills in its usual location, unit and size
+  function selectProduct(next: CreatedProduct) {
     setProductId(next._id);
     setUnit(next.defaultUnit);
+    setQuantity(
+      next.defaultSize === undefined ? "1" : String(fromBase(next.defaultSize, next.defaultUnit)),
+    );
     if (next.defaultLocationId !== undefined) setLocationId(next.defaultLocationId);
   }
 
@@ -285,7 +288,7 @@ function AddStockForm({
           </Button>
         </DialogFooter>
       </form>
-      <NewProductDialog
+      <ProductDialog
         householdId={householdId}
         locations={locations}
         open={newName !== undefined}
