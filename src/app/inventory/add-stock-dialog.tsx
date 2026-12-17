@@ -7,6 +7,7 @@ import { useMutation } from "convex/react";
 import { format } from "date-fns";
 import { CalendarIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
+import { NewProductDialog } from "@/components/new-product-dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -39,7 +40,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { NewProductDialog } from "./new-product-dialog";
 
 type Props = {
   householdId: Id<"households">;
