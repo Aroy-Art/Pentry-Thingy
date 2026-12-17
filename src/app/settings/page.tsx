@@ -4,7 +4,7 @@ import { MapPin, Tags, User2, Users } from "lucide-react";
 import Link from "next/link";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useCurrentHousehold } from "@/hooks/use-current-household";
+
 
 const settingsLinks = [
   {
@@ -44,7 +44,7 @@ export default function SettingsPage() {
       </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          {links.map((link) => (
+          {settingsLinks.map((link) => (
           <Link key={link.href} href={link.href}>
             <Card className="transition-colors hover:bg-muted/50">
               <CardHeader>
