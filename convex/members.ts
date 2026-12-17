@@ -1,5 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation, type QueryCtx, query } from "./_generated/server";
@@ -16,13 +16,13 @@ export const add = mutation({
       username: username.trim(),
     });
     const userId = raw === null ? null : ctx.db.normalizeId("users", raw);
-    if (userId === null) throw new Error("No user with that username");
+    if (userId === null) throw new ConvexError("No user with that username");
 
     const existing = await ctx.db
       .query("memberships")
       .withIndex("by_household_user", (q) => q.eq("householdId", householdId).eq("userId", userId))
       .unique();
-    if (existing !== null) throw new Error("Already a member");
+    if (existing !== null) throw new ConvexError("Already a member");
 
     await removeEmptySoloHouseholds(ctx, userId);
     return await ctx.db.insert("memberships", { householdId, userId, role });
@@ -82,7 +82,7 @@ async function adminCount(ctx: QueryCtx, householdeId: Id<"households">) {
 
 async function assertNotLastAdmin(ctx: QueryCtx, m: Doc<"memberships">) {
   if (m.role === "admin" && (await adminCount(ctx, m.householdId)) <= 1) {
-    throw new Error("A household needs at least one admin");
+    throw new ConvexError("A household needs at least one admin");
   }
 }
 
