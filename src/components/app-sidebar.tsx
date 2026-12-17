@@ -24,8 +24,8 @@ const mainLinks = [
   { title: "Home", href: "/", icon: House },
   { title: "Inventory", href: "/inventory", icon: Package },
   { title: "Receipts", href: "/receipts", icon: Receipt },
-  { title: "Locations", href: "/settings/locations", icon: MapPin },
-  { title: "Categories", href: "/settings/categories", icon: Tags },
+  { title: "Locations", href: "/locations", icon: MapPin },
+  { title: "Categories", href: "/categories", icon: Tags },
 ];
 
 const adminLinks = [
