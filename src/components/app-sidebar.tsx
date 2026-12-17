@@ -3,7 +3,17 @@
 import { api } from "@convex/_generated/api";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
-import { House, LogOut, MapPin, Package, Receipt, Settings, Tags, User2, Users } from "lucide-react";
+import {
+  House,
+  LogOut,
+  MapPin,
+  Package,
+  Receipt,
+  Settings,
+  Tags,
+  User2,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -28,9 +38,7 @@ const mainLinks = [
   { title: "Categories", href: "/categories", icon: Tags },
 ];
 
-const adminLinks = [
-  { title: "Setting", href: "/settings", icon: Settings },
-];
+const adminLinks = [{ title: "Setting", href: "/settings", icon: Settings }];
 
 const accountLinks = [{ title: "Account", href: "/account", icon: User2 }];
 

@@ -5,7 +5,6 @@ import Link from "next/link";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-
 const settingsLinks = [
   {
     title: "Locations",
@@ -30,10 +29,8 @@ const settingsLinks = [
     description: "Add people to your household.",
     href: "/admin/members",
     icon: Users,
-   },
+  },
 ];
-
-
 
 export default function SettingsPage() {
   return (
@@ -43,8 +40,8 @@ export default function SettingsPage() {
         <p className="text-muted-foreground">Manage your household and your account.</p>
       </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          {settingsLinks.map((link) => (
+      <div className="grid gap-4 sm:grid-cols-2">
+        {settingsLinks.map((link) => (
           <Link key={link.href} href={link.href}>
             <Card className="transition-colors hover:bg-muted/50">
               <CardHeader>
@@ -56,8 +53,8 @@ export default function SettingsPage() {
               </CardHeader>
             </Card>
           </Link>
-          ))}
-        </div>
+        ))}
+      </div>
     </div>
   );
 }
