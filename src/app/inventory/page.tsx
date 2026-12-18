@@ -39,6 +39,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentHousehold } from "@/hooks/use-current-household";
 import { AddStockDialog } from "./add-stock-dialog";
+import { StockUsageMenu } from "./stock-usage-menu";
 
 type StockRow = Doc<"stock"> & { quantity: number };
 type Product = FunctionReturnType<typeof api.products.list>[number];
@@ -72,7 +73,15 @@ function BestBefore({ expiresAt }: { expiresAt?: number }) {
   return <ItemDescription>{date}</ItemDescription>;
 }
 
-function StockItem({ row, product }: { row: StockRow; product?: Product }) {
+function StockItem({
+  row,
+  product,
+  canEdit,
+}: {
+  row: StockRow;
+  product?: Product;
+  canEdit: boolean;
+}) {
   return (
     <Item variant="outline" className="w-40 bg-card" render={<li />}>
       {product?.imageUrl && (
@@ -86,7 +95,11 @@ function StockItem({ row, product }: { row: StockRow; product?: Product }) {
         </ItemHeader>
       )}
       <ItemContent>
-        <ItemTitle className="line-clamp-2">{product?.name ?? "Unknown product"}</ItemTitle>
+        <div className="flex items-start justify-between gap-1">
+          <ItemTitle className="line-clamp-2">{product?.name ?? "Unknown product"}</ItemTitle>
+
+          {canEdit && <StockUsageMenu stockId={row._id} />}
+        </div>{" "}
         <ItemDescription className="tabular-nums">
           {quantityFormat.format(row.quantity)} {row.unit}
         </ItemDescription>
@@ -105,10 +118,12 @@ function Shelf({
   location,
   rows,
   products,
+  canEdit,
 }: {
   location: Doc<"locations">;
   rows: StockRow[];
   products: Map<Id<"products">, Product>;
+  canEdit: boolean;
 }) {
   const Icon = KIND_ICON[location.kind];
   return (
@@ -130,7 +145,12 @@ function Shelf({
         ) : (
           <ul className="flex flex-wrap items-stretch gap-3">
             {rows.map((row) => (
-              <StockItem key={row._id} row={row} product={products.get(row.productId)} />
+              <StockItem
+                key={row._id}
+                row={row}
+                product={products.get(row.productId)}
+                canEdit={canEdit}
+              />
             ))}
           </ul>
         )}
@@ -203,6 +223,7 @@ export default function InventoryPage() {
             location={location}
             rows={(byLocation.get(location._id) ?? []).toSorted(order)}
             products={productById}
+            canEdit={canEdit}
           />
         ))}
       </div>
