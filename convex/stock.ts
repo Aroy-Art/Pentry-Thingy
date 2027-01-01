@@ -168,10 +168,16 @@ export const move = mutation({
 });
 
 // Sets what's left after measuring; clears any partial / low mark
+// Also lets you update the best-before date
 export const set = mutation({
-  args: { id: v.id("stock"), quantity: v.number(), unit: v.optional(unit) },
+  args: {
+    id: v.id("stock"),
+    quantity: v.number(),
+    unit: v.optional(unit),
+    expiresAt: v.optional(v.union(v.number(), v.null())),
+  },
   returns: v.null(),
-  handler: async (ctx, { id, quantity, unit: u }) => {
+  handler: async (ctx, { id, quantity, unit: u, expiresAt }) => {
     const entry = await ownEntry(ctx, id);
     const displayUnit = u ?? entry.unit;
     const product = await ctx.db.get("products", entry.productId);
@@ -185,6 +191,8 @@ export const set = mutation({
       amount,
       unit: displayUnit,
       level: undefined,
+      // only update date if new value was provided
+      ...(expiresAt !== undefined ? { expiresAt: expiresAt ?? undefined } : {}),
       updatedAt: Date.now(),
     });
     return null;
