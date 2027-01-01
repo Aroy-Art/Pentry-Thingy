@@ -12,6 +12,8 @@ import {
   RefrigeratorIcon,
   SnowflakeIcon,
 } from "lucide-react";
+import Link from "next/link";
+import { useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -74,30 +76,36 @@ function BestBefore({ expiresAt }: { expiresAt?: number }) {
 
 function StockItem({ row, product }: { row: StockRow; product?: Product }) {
   return (
-    <Item variant="outline" className="w-40 bg-card" render={<li />}>
-      {product?.imageUrl && (
-        <ItemHeader>
-          {/* eslint-disable-next-line @next/next/no-img-element -- served by Convex, not optimizable */}
-          <img
-            src={product.imageUrl}
-            alt=""
-            className="aspect-square w-full rounded-md object-cover"
-          />
-        </ItemHeader>
-      )}
-      <ItemContent>
-        <ItemTitle className="line-clamp-2">{product?.name ?? "Unknown product"}</ItemTitle>
-        <ItemDescription className="tabular-nums">
-          {quantityFormat.format(row.quantity)} {row.unit}
-        </ItemDescription>
-      </ItemContent>
-      <ItemFooter className="flex-wrap justify-start">
-        <BestBefore expiresAt={row.expiresAt} />
-        {row.level !== undefined && (
-          <Badge variant="secondary">{row.level === "low" ? "Low" : "Opened"}</Badge>
+    <li>
+      <Item
+        variant="outline"
+        className="w-40 bg-card"
+        render={<Link href={`/products/${row.productId}`} />}
+      >
+        {product?.imageUrl && (
+          <ItemHeader>
+            {/* eslint-disable-next-line @next/next/no-img-element -- served by Convex, not optimizable */}
+            <img
+              src={product.imageUrl}
+              alt=""
+              className="aspect-square w-full rounded-md object-cover"
+            />
+          </ItemHeader>
         )}
-      </ItemFooter>
-    </Item>
+        <ItemContent>
+          <ItemTitle className="line-clamp-2">{product?.name ?? "Unknown product"}</ItemTitle>
+          <ItemDescription className="tabular-nums">
+            {quantityFormat.format(row.quantity)} {row.unit}
+          </ItemDescription>
+        </ItemContent>
+        <ItemFooter className="flex-wrap justify-start">
+          <BestBefore expiresAt={row.expiresAt} />
+          {row.level !== undefined && (
+            <Badge variant="secondary">{row.level === "low" ? "Low" : "Opened"}</Badge>
+          )}
+        </ItemFooter>
+      </Item>
+    </li>
   );
 }
 
@@ -160,6 +168,19 @@ export default function InventoryPage() {
     (household !== undefined &&
       (stock === undefined || products === undefined || locations === undefined));
 
+  useEffect(() => {
+    if (loading) return;
+
+    const hash = window.location.hash;
+    const id = decodeURIComponent(hash.slice(1));
+    const target = document.getElementById(id);
+
+    target?.scrollIntoView({
+      behavior: "instant",
+      block: "start",
+    });
+  }, [loading]);
+
   let content: React.ReactNode;
   if (loading) {
     content = (
@@ -198,12 +219,14 @@ export default function InventoryPage() {
     content = (
       <div className="flex flex-col gap-6">
         {locations.map((location) => (
-          <Shelf
-            key={location._id}
-            location={location}
-            rows={(byLocation.get(location._id) ?? []).toSorted(order)}
-            products={productById}
-          />
+          <div key={location._id} id={`location-${location._id}`} className="scroll-mt-6">
+            <Shelf
+              key={location._id}
+              location={location}
+              rows={(byLocation.get(location._id) ?? []).toSorted(order)}
+              products={productById}
+            />
+          </div>
         ))}
       </div>
     );
